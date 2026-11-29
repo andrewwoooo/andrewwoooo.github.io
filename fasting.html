@@ -1,186 +1,2137 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-<meta charset="UTF-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1"/>
-<title>断食记录器</title>
-<style>
-  :root{
-    --bg:#0f172a;--panel:#111827;--border:#1f2937;--muted:#9ca3af;--text:#e5e7eb;
-    --primary:#22d3ee;--accent:#34d399;--danger:#f87171;
-  }
-  body{margin:0;background:var(--bg);color:var(--text);
-    font-family:-apple-system,BlinkMacSystemFont,"PingFang SC",Arial,sans-serif;}
-  header{padding:14px;text-align:center;background:var(--panel);font-size:18px;font-weight:600}
-  main{padding:16px;display:flex;flex-direction:column;gap:16px}
-  .card{background:var(--panel);border-radius:12px;padding:16px}
-  .row{display:flex;gap:12px;justify-content:center;flex-wrap:wrap}
-  .btn{flex:1;padding:12px;border-radius:10px;border:none;font-weight:600;cursor:pointer}
-  .btn-primary{background:var(--primary);color:#0f172a}
-  .btn-accent{background:var(--accent);color:#0f172a}
-  .btn-danger{background:var(--danger);color:#0f172a}
-  label{font-size:13px;color:var(--muted);display:block;margin-top:10px}
-  input{width:100%;padding:10px;border-radius:10px;border:1px solid var(--border);
-    background:#0b1220;color:var(--text)}
-  .record{background:#0b1220;border-radius:10px;padding:10px;margin-top:8px}
-  .record strong{display:block;font-size:14px}
-</style>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>16+8 极简断食记录器 · 静谧自律</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter & Noto Sans SC -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=Noto+Sans+SC:wght@300;400;500;600&display=swap" rel="stylesheet" />
+  
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'Noto Sans SC', '-apple-system', 'BlinkMacSystemFont', 'sans-serif'],
+            mono: ['ui-monospace', 'SFMono-Regular', 'Menlo', 'Monaco', 'Consolas', 'monospace']
+          },
+          colors: {
+            stone: {
+              50: '#FAF9F6',   // 温润米白底色
+              100: '#F3F1EC',  // 卡片微灰底色
+              200: '#E6E3DC',  // 细腻分割线
+              300: '#D4CFC5',
+              400: '#A39E93',
+              500: '#78736A',
+              600: '#57534C',
+              700: '#3D3A35',
+              800: '#262421',  // 深炭黑主文字
+              900: '#171614'
+            },
+            sage: {
+              50: '#F2F5F2',
+              100: '#E2E9E2',
+              200: '#C5D4C6',
+              400: '#8BA68E',
+              500: '#6B8A6E',  // 鼠尾草绿（达标/断食主色）
+              600: '#536E56',
+              700: '#3F5441'
+            },
+            terracotta: {
+              50: '#FAF3F0',
+              100: '#F3E3DC',
+              400: '#D48C70',
+              500: '#C27456',  // 温暖陶土色（进食窗口/提醒点缀）
+              600: '#A35B40'
+            },
+            amber: {
+              50: '#FBF8F1',
+              100: '#F5EDD8',
+              200: '#EBD9AE',
+              500: '#C4933F', // 14h 半程琥珀柔金
+              600: '#A37629',
+              700: '#7D581B'
+            }
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    /* 自定义平滑过渡与滚动条优化 */
+    body {
+      background-color: #FAF9F6;
+      color: #262421;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+    }
+
+    /* 圆形进度条过渡动画 */
+    .progress-ring-circle {
+      transition: stroke-dashoffset 0.6s cubic-bezier(0.22, 1, 0.36, 1), stroke 0.4s ease;
+      transform: rotate(-90deg);
+      transform-origin: 50% 50%;
+    }
+
+    /* 柔和呼吸灯效果（断食进行中） */
+    @keyframes subtlePulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.45; transform: scale(0.92); }
+    }
+    .animate-subtle-pulse {
+      animation: subtlePulse 3s infinite ease-in-out;
+    }
+
+    /* 模态框淡入 */
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .modal-animate {
+      animation: fadeIn 0.22s ease-out forwards;
+    }
+
+    /* 隐藏数字输入框默认箭头 */
+    input[type="datetime-local"]::-webkit-calendar-picker-indicator {
+      opacity: 0.55;
+      cursor: pointer;
+    }
+  </style>
 </head>
-<body>
-<header>断食记录器</header>
-<main>
-  <!-- 倒计时 -->
-  <section class="card">
-    <div>状态：<strong id="statusText">未开始</strong></div>
-    <div>剩余时间：<strong id="countdownText">00:00:00</strong></div>
-    <div>预计结束时间：<strong id="etaText">—</strong></div>
-    <div class="row">
-      <button class="btn btn-primary" id="startBtn">开始倒计时</button>
-      <button class="btn btn-accent" id="endBtn" disabled>结束断食</button>
-      <button class="btn btn-danger" id="resetBtn">重置</button>
+<body class="min-h-screen flex flex-col justify-between selection:bg-sage-200 selection:text-stone-900">
+
+  <!-- 顶部极简导航栏 -->
+  <header class="w-full max-w-2xl mx-auto px-5 pt-7 pb-3 flex flex-wrap items-center justify-between gap-3">
+    <div class="flex items-center gap-2.5">
+      <div class="w-7 h-7 rounded-full bg-sage-500/15 flex items-center justify-center border border-sage-500/30">
+        <div class="w-2.5 h-2.5 rounded-full bg-sage-600"></div>
+      </div>
+      <div>
+        <h1 class="text-base font-medium tracking-tight text-stone-800">16+8 节律</h1>
+        <p class="text-[11px] text-stone-400 tracking-wide">每周 3.0 分 · 轻盈自律</p>
+      </div>
     </div>
-  </section>
 
-  <!-- 输入 -->
-  <section class="card">
-    <label>目标时长（小时）</label>
-    <input id="targetHours" type="number" placeholder="例如 16">
-    <label>备注</label>
-    <input id="note" type="text" placeholder="心情、遇到的情况">
-  </section>
+    <div class="flex items-center gap-1.5 sm:gap-2 flex-wrap">
+      <button id="btn-open-apple" class="text-xs font-medium text-stone-600 hover:text-stone-900 bg-stone-100 hover:bg-stone-200/70 px-3 py-1.5 rounded-full transition-colors flex items-center gap-1.5" title="从 Apple Health 或快捷指令同步">
+        <svg class="w-3.5 h-3.5 text-terracotta-500" fill="currentColor" viewBox="0 0 24 24">
+          <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/>
+        </svg>
+        <span class="hidden sm:inline">苹果健康</span>
+        <span class="sm:hidden">健康</span>
+      </button>
 
-  <!-- 记录 -->
-  <section class="card">
-    <div class="row" style="justify-content:space-between">
-      <strong>记录</strong>
-      <button class="btn btn-accent" id="exportBtn">导出 CSV</button>
+      <button id="btn-open-backup" class="text-xs font-medium text-stone-600 hover:text-stone-900 bg-stone-100 hover:bg-stone-200/70 px-3 py-1.5 rounded-full transition-colors flex items-center gap-1.5" title="导出或导入 JSON 数据">
+        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M7.5 21L3 16.5m0 0L7.5 12M3 16.5h13.5m0-13.5L21 7.5m0 0L16.5 12M21 7.5H7.5" />
+        </svg>
+        备份
+      </button>
+
+      <button id="btn-open-manual" class="text-xs font-medium text-stone-600 hover:text-stone-900 bg-stone-100 hover:bg-stone-200/70 px-3 py-1.5 rounded-full transition-colors flex items-center gap-1.5">
+        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
+        </svg>
+        补录
+      </button>
     </div>
-    <div id="recordsList"></div>
-  </section>
-</main>
+  </header>
 
-<script>
-const $ = sel => document.querySelector(sel);
-const fmtTime = ms => {
-  const s = Math.floor(ms/1000);
-  const h = String(Math.floor(s/3600)).padStart(2,'0');
-  const m = String(Math.floor((s%3600)/60)).padStart(2,'0');
-  const sec = String(s%60).padStart(2,'0');
-  return `${h}:${m}:${sec}`;
-};
-const fmtDateTime = ts => {
-  const d = new Date(ts);
-  return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')} ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`;
-};
+  <!-- 主内容区 -->
+  <main class="w-full max-w-2xl mx-auto px-5 py-4 space-y-6 flex-1">
 
-let records = JSON.parse(localStorage.getItem('fasting_records')||'[]');
-let state = JSON.parse(localStorage.getItem('fasting_state')||'{}');
-let timerInterval=null;
+    <!-- 1. 本周目标看板 (每周 ≥ 3.0 分，支持 14h=0.5 / 16h=1.0) -->
+    <section class="bg-white rounded-3xl p-5 sm:p-6 border border-stone-200/80 shadow-[0_2px_12px_rgba(0,0,0,0.02)]">
+      <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+        <div>
+          <span class="text-xs font-medium text-stone-400 uppercase tracking-wider">本周阶梯达标积分</span>
+          <div class="flex items-baseline gap-2 mt-0.5">
+            <h2 class="text-xl font-semibold text-stone-800">
+              累计 <span id="weekly-completed-count" class="text-sage-600 font-mono text-2xl">0.0</span> <span class="text-sm font-normal text-stone-400">/ 3.0 分</span>
+            </h2>
+          </div>
+        </div>
 
-function saveAll(){
-  localStorage.setItem('fasting_records',JSON.stringify(records));
-  localStorage.setItem('fasting_state',JSON.stringify(state));
-}
+        <!-- 达标徽章 -->
+        <div id="weekly-goal-badge" class="hidden items-center gap-1.5 px-3 py-1.5 rounded-full bg-sage-50 border border-sage-200 text-sage-700 text-xs font-medium transition-all">
+          <svg class="w-3.5 h-3.5 text-sage-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+          </svg>
+          <span>本周 3.0 目标已达成</span>
+        </div>
 
-function updateUI(){
-  const running=!!state.startTime;
-  $('#statusText').textContent=running?'进行中':'未开始';
-  $('#startBtn').disabled=running;
-  $('#endBtn').disabled=!running;
-  if(running){
-    const remaining=state.endTime-Date.now();
-    $('#countdownText').textContent=remaining>0?fmtTime(remaining):'已到期';
-    $('#etaText').textContent=fmtDateTime(state.endTime);
-  }else{
-    $('#countdownText').textContent='00:00:00';
-    $('#etaText').textContent='—';
-  }
-  renderRecords();
-}
+        <div id="weekly-goal-hint" class="text-[11px] text-stone-500 bg-stone-50 px-3 py-1.5 rounded-full border border-stone-200/60 flex items-center gap-2">
+          <span class="inline-flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-amber-500"></span>14h=0.5</span>
+          <span class="text-stone-300">|</span>
+          <span class="inline-flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-sage-600"></span>16h=1.0</span>
+        </div>
+      </div>
 
-function startTimer(){
-  const hours=Number($('#targetHours').value);
-  if(!hours||hours<=0){alert('请输入有效的目标时长');return;}
-  state.startTime=Date.now();
-  state.endTime=state.startTime+hours*3600*1000;
-  state.note=$('#note').value||'';
-  saveAll();
-  clearInterval(timerInterval);
-  timerInterval=setInterval(updateUI,1000);
-  updateUI();
-}
-function endTimer(){
-  if(!state.startTime) return;
-  const end=Date.now();
-  records.unshift({
-    date:fmtDateTime(state.startTime),
-    start:state.startTime,
-    end,
-    durationMs:end-state.startTime,
-    note:state.note||$('#note').value||''
-  });
-  state.startTime=null;
-  saveAll();
-  clearInterval(timerInterval);
-  timerInterval=null;
-  updateUI();
-}
-function resetTimer(){
-  state.startTime=null;
-  saveAll();
-  clearInterval(timerInterval);
-  timerInterval=null;
-  updateUI();
-}
+      <!-- 7 天打卡视图（周一至周日） -->
+      <div id="weekly-days-grid" class="grid grid-cols-7 gap-1.5 sm:gap-2.5 pt-1">
+        <!-- 由 JS 动态渲染 -->
+      </div>
+    </section>
 
-function renderRecords(){
-  const list=$('#recordsList');
-  list.innerHTML='';
-  if(records.length===0){list.textContent='暂无记录';return;}
-  records.forEach(r=>{
-    const div=document.createElement('div');
-    div.className='record';
-    div.innerHTML=`<strong>${r.date}</strong>
-      总时长：${(r.durationMs/3600000).toFixed(1)} 小时
-      ${r.note?'<br>备注：'+r.note:''}`;
-    list.appendChild(div);
-  });
-}
+    <!-- 2. 核心计时器与身体阶段提示 -->
+    <section class="bg-white rounded-3xl p-6 sm:p-8 border border-stone-200/80 shadow-[0_2px_16px_rgba(0,0,0,0.025)] flex flex-col items-center">
+      
+      <!-- 顶部状态切换胶囊 -->
+      <div class="w-full flex items-center justify-between mb-4">
+        <div id="status-pill" class="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-medium bg-stone-100 text-stone-600">
+          <span id="status-dot" class="w-2 h-2 rounded-full bg-stone-400"></span>
+          <span id="status-label">准备就绪</span>
+        </div>
 
-// 导出 CSV
-function exportCSV(){
-  const header=['开始时间','结束时间','总时长(小时)','备注'];
-  const rows=records.map(r=>[
-    fmtDateTime(r.start),
-    fmtDateTime(r.end),
-    (r.durationMs/3600000).toFixed(2),
-    r.note||''
-  ]);
-  const csv=[header,...rows].map(line=>line.map(v=>{
-    const s=String(v??'');
-    if(s.includes(',')||s.includes('\n')||s.includes('"')) return `"${s.replace(/"/g,'""')}"`;
-    return s;
-  }).join(',')).join('\n');
-  const blob=new Blob([csv],{type:'text/csv;charset=utf-8;'});
-  const url=URL.createObjectURL(blob);
-  const a=document.createElement('a');
-  a.href=url;
-  a.download='fasting_records.csv';
-  document.body.appendChild(a);
-  a.click();
-  document.body.removeChild(a);
-  URL.revokeObjectURL(url);
-}
+        <!-- 进食窗口 / 断食模式辅助切换（仅空闲时可查看参考） -->
+        <button id="btn-toggle-eating-mode" class="text-xs text-stone-400 hover:text-stone-600 transition-colors underline decoration-stone-300 underline-offset-4">
+          切换至 8h 进食窗口
+        </button>
+      </div>
 
-$('#startBtn').addEventListener('click',startTimer);
-$('#endBtn').addEventListener('click',endTimer);
-$('#resetBtn').addEventListener('click',resetTimer);
-$('#exportBtn').addEventListener('click',exportCSV);
+      <!-- 圆形进度条容器（含 14h 代谢启动刻度 & 16h 完整达标刻度） -->
+      <div class="relative w-64 h-64 sm:w-72 sm:h-72 flex items-center justify-center my-2">
+        <svg class="w-full h-full overflow-visible" viewBox="0 0 260 260">
+          <!-- 背景轨道圆环 -->
+          <circle
+            cx="130"
+            cy="130"
+            r="112"
+            fill="none"
+            stroke="#F3F1EC"
+            stroke-width="10"
+          />
+          <!-- 进度圆环 -->
+          <circle
+            id="progress-ring"
+            class="progress-ring-circle"
+            cx="130"
+            cy="130"
+            r="112"
+            fill="none"
+            stroke="#6B8A6E"
+            stroke-width="10"
+            stroke-linecap="round"
+            stroke-dasharray="703.716"
+            stroke-dashoffset="703.716"
+          />
+          <!-- 14h 刻度节点 (14/16 = 87.5% => 315° 顺时针，即数学坐标 225°) -->
+          <g id="milestone-14h-group" class="transition-opacity duration-300">
+            <circle cx="50.8" cy="50.8" r="5" fill="#FAF9F6" stroke="#C4933F" stroke-width="2.5" />
+            <text x="36" y="38" text-anchor="end" class="fill-amber-600 font-mono text-[10px] font-semibold">14h</text>
+          </g>
+          <!-- 16h 顶点刻度节点 (100% => 12点钟方向) -->
+          <g id="milestone-16h-group" class="transition-opacity duration-300">
+            <circle cx="130" cy="18" r="5" fill="#FAF9F6" stroke="#6B8A6E" stroke-width="2.5" />
+            <text x="130" y="7" text-anchor="middle" class="fill-sage-700 font-mono text-[10px] font-semibold">16h</text>
+          </g>
+        </svg>
 
-if(state.startTime){
-  timerInterval=setInterval(updateUI,1000);
-}
-updateUI();
-</script>
+        <!-- 圆环内部核心数据展示 -->
+        <div class="absolute inset-0 flex flex-col items-center justify-center text-center px-6">
+          <span id="timer-subtitle" class="text-xs text-stone-400 tracking-wide mb-1">已坚持时长</span>
+          
+          <!-- 实时时:分:秒 -->
+          <div id="timer-display" class="font-mono text-3xl sm:text-4xl font-semibold tracking-tight text-stone-800 tabular-nums">
+            00:00:00
+          </div>
+
+          <!-- 进度百分比与剩余时间 -->
+          <div id="timer-progress-text" class="text-xs text-stone-500 mt-1.5 font-medium">
+            14h 半程 · 16h 完整达标
+          </div>
+
+          <!-- 身体阶段提示徽章（简洁科普） -->
+          <div id="body-stage-badge" class="mt-3 px-3 py-1 rounded-full bg-sage-50 border border-sage-200/80 text-sage-700 text-[11px] font-medium max-w-[190px] truncate" title="当前身体阶段">
+            静待开启断食周期
+          </div>
+        </div>
+      </div>
+
+      <!-- 身体阶段简洁科普卡片 -->
+      <div id="body-stage-card" class="w-full max-w-md bg-stone-50/90 border border-stone-200/70 rounded-2xl px-4 py-3 mt-2 mb-5 text-center transition-all">
+        <div class="flex items-center justify-center gap-1.5 text-xs font-medium text-stone-700">
+          <span id="stage-title">准备阶段 · 身心归零</span>
+          <span id="stage-range" class="text-[11px] text-stone-400 font-mono">(14h / 16h 阶梯)</span>
+        </div>
+        <p id="stage-desc" class="text-xs text-stone-500 mt-1 leading-relaxed">
+          晚餐后点击开始断食。满 14 小时跨越代谢转换线计 0.5 分，满 16 小时完整达标计 1.0 分。
+        </p>
+      </div>
+
+      <!-- 开始时间与预计结束时间栏 -->
+      <div class="w-full grid grid-cols-2 gap-3 max-w-md mb-6">
+        <div class="bg-stone-50 rounded-2xl p-3.5 border border-stone-200/60 flex flex-col justify-between">
+          <div class="flex items-center justify-between">
+            <span class="text-[11px] text-stone-400">开始时间</span>
+            <button id="btn-edit-start" class="hidden text-[11px] text-sage-600 hover:text-sage-700 font-medium flex items-center gap-0.5">
+              <svg class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M16.862 4.487l1.687-1.688a1.875 1.875 0 112.652 2.652L6.832 19.82a4.5 4.5 0 01-1.897 1.13l-2.685.8.8-2.685a4.5 4.5 0 011.13-1.897L16.863 4.487zm0 0L19.5 7.125" />
+              </svg>
+              修改
+            </button>
+          </div>
+          <div id="start-time-display" class="text-sm font-medium text-stone-700 mt-1 font-mono">
+            -- : --
+          </div>
+        </div>
+
+        <div class="bg-stone-50 rounded-2xl p-3.5 border border-stone-200/60 flex flex-col justify-between">
+          <span id="target-time-label" class="text-[11px] text-stone-400">预计达成 (+16h)</span>
+          <div id="end-time-display" class="text-sm font-medium text-stone-700 mt-1 font-mono">
+            -- : --
+          </div>
+        </div>
+      </div>
+
+      <!-- 主操作按钮区 -->
+      <div class="w-full max-w-md flex flex-col sm:flex-row items-center gap-3">
+        <!-- 开始断食按钮 -->
+        <button id="btn-start-fast" class="w-full py-3.5 px-6 rounded-2xl bg-stone-800 hover:bg-stone-900 active:scale-[0.99] text-stone-50 font-medium text-sm transition-all shadow-sm flex items-center justify-center gap-2">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M5.25 5.653c0-.856.917-1.398 1.667-.986l11.54 6.348a1.125 1.125 0 010 1.971l-11.54 6.347a1.125 1.125 0 01-1.667-.985V5.653z" />
+          </svg>
+          开始 16 小时断食
+        </button>
+
+        <!-- 结束断食按钮（断食中显示） -->
+        <button id="btn-end-fast" class="hidden w-full py-3.5 px-6 rounded-2xl bg-sage-600 hover:bg-sage-700 active:scale-[0.99] text-white font-medium text-sm transition-all shadow-sm flex items-center justify-center gap-2">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+          </svg>
+          结束本次断食
+        </button>
+      </div>
+    </section>
+
+    <!-- 3. 每周多维智能打分与复盘卡片 -->
+    <section class="bg-white rounded-3xl p-5 sm:p-6 border border-stone-200/80 shadow-[0_2px_12px_rgba(0,0,0,0.02)]">
+      <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+        <div>
+          <span class="text-xs font-medium text-stone-400 uppercase tracking-wider">周度节律评估</span>
+          <div class="flex items-center gap-2 mt-0.5">
+            <button id="btn-prev-week" class="p-1 rounded-lg hover:bg-stone-100 text-stone-500 hover:text-stone-800 transition-colors" title="上一周">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 19.5L8.25 12l7.5-7.5" />
+              </svg>
+            </button>
+            <h3 id="review-week-label" class="text-sm font-semibold text-stone-800 font-mono">本周 (11/23 - 11/29)</h3>
+            <button id="btn-next-week" class="p-1 rounded-lg hover:bg-stone-100 text-stone-500 hover:text-stone-800 transition-colors disabled:opacity-30 disabled:pointer-events-none" title="下一周">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5" />
+              </svg>
+            </button>
+          </div>
+        </div>
+
+        <!-- 评级徽章 -->
+        <div class="flex items-center gap-2.5">
+          <div class="text-right">
+            <div class="text-[11px] text-stone-400">综合节律得分</div>
+            <div class="font-mono text-lg font-semibold text-stone-800 leading-tight">
+              <span id="review-total-score">0</span> <span class="text-xs font-normal text-stone-400">/ 100</span>
+            </div>
+          </div>
+          <div id="review-grade-badge" class="w-10 h-10 rounded-2xl bg-stone-100 border border-stone-200 flex items-center justify-center font-mono text-lg font-bold text-stone-700">
+            C
+          </div>
+        </div>
+      </div>
+
+      <!-- 三维度拆解进度条 -->
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-4">
+        <div class="bg-stone-50 rounded-2xl p-3 border border-stone-200/60">
+          <div class="flex items-center justify-between text-xs mb-1.5">
+            <span class="text-stone-500">目标达成度</span>
+            <span class="font-mono font-semibold text-stone-700"><span id="score-goal">0</span>/50</span>
+          </div>
+          <div class="w-full h-1.5 bg-stone-200/80 rounded-full overflow-hidden">
+            <div id="bar-goal" class="h-full bg-sage-600 rounded-full transition-all duration-500" style="width: 0%"></div>
+          </div>
+          <p id="desc-goal" class="text-[11px] text-stone-400 mt-1.5">累计 0.0 / 3.0 分</p>
+        </div>
+
+        <div class="bg-stone-50 rounded-2xl p-3 border border-stone-200/60">
+          <div class="flex items-center justify-between text-xs mb-1.5">
+            <span class="text-stone-500">节律一致性</span>
+            <span class="font-mono font-semibold text-stone-700"><span id="score-consistency">0</span>/30</span>
+          </div>
+          <div class="w-full h-1.5 bg-stone-200/80 rounded-full overflow-hidden">
+            <div id="bar-consistency" class="h-full bg-amber-500 rounded-full transition-all duration-500" style="width: 0%"></div>
+          </div>
+          <p id="desc-consistency" class="text-[11px] text-stone-400 mt-1.5">需 ≥2 次记录评估规律性</p>
+        </div>
+
+        <div class="bg-stone-50 rounded-2xl p-3 border border-stone-200/60">
+          <div class="flex items-center justify-between text-xs mb-1.5">
+            <span class="text-stone-500">深度与续航</span>
+            <span class="font-mono font-semibold text-stone-700"><span id="score-depth">0</span>/20</span>
+          </div>
+          <div class="w-full h-1.5 bg-stone-200/80 rounded-full overflow-hidden">
+            <div id="bar-depth" class="h-full bg-stone-700 rounded-full transition-all duration-500" style="width: 0%"></div>
+          </div>
+          <p id="desc-depth" class="text-[11px] text-stone-400 mt-1.5">有效平均时长 --</p>
+        </div>
+      </div>
+
+      <!-- 客观生理节律评语 -->
+      <div class="bg-sage-50/60 border border-sage-200/70 rounded-2xl px-4 py-3 mb-3">
+        <p id="review-auto-comment" class="text-xs text-stone-600 leading-relaxed">
+          本周尚未产生有效断食记录，开启第一轮 14h 或 16h 断食后将自动生成昼夜节律分析。
+        </p>
+      </div>
+
+      <!-- 主观体感复盘笔记 -->
+      <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
+        <input
+          type="text"
+          id="input-weekly-note"
+          placeholder="记录本周体感备注（如：晨起精力充沛、晚间无饥饿感、睡眠深沉...）"
+          class="flex-1 rounded-xl border border-stone-200 bg-stone-50 px-3.5 py-2 text-xs text-stone-800 placeholder:text-stone-400 focus:outline-none focus:border-sage-500"
+        />
+        <button id="btn-save-weekly-note" class="px-4 py-2 rounded-xl bg-stone-800 hover:bg-stone-900 text-white text-xs font-medium transition-colors shrink-0">
+          保存复盘笔记
+        </button>
+      </div>
+    </section>
+
+    <!-- 4. 近期断食历史记录 -->
+    <section class="bg-white rounded-3xl p-5 sm:p-6 border border-stone-200/80 shadow-[0_2px_12px_rgba(0,0,0,0.02)]">
+      <div class="flex items-center justify-between mb-4">
+        <div>
+          <h3 class="text-sm font-semibold text-stone-800">近期断食记录</h3>
+          <p class="text-xs text-stone-400 mt-0.5">保留每一次与身体对话的足迹</p>
+        </div>
+        <span id="total-records-count" class="text-xs text-stone-400 font-mono">共 0 条</span>
+      </div>
+
+      <!-- 历史列表容器 -->
+      <div id="history-list" class="space-y-2.5">
+        <!-- 由 JS 动态渲染 -->
+      </div>
+
+      <!-- 空状态提示 -->
+      <div id="history-empty" class="py-10 text-center">
+        <div class="w-10 h-10 rounded-full bg-stone-100 mx-auto flex items-center justify-center text-stone-400 mb-2.5">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.6" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 6v6h4.5m4.5 0a9 9 0 11-18 0 9 9 0 0118 0z" />
+          </svg>
+        </div>
+        <p class="text-xs text-stone-500">暂无历史断食记录</p>
+        <p class="text-[11px] text-stone-400 mt-1">完成首次断食或点击右上角“补录记录”开始积累</p>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- 页脚 -->
+  <footer class="w-full max-w-2xl mx-auto px-5 py-6 text-center text-[11px] text-stone-400">
+    数据安全存储于本地浏览器 · 倾听身体信号，适度而行
+  </footer>
+
+  <!-- ================= 模态框集合（无原生 alert/confirm） ================= -->
+
+  <!-- 1. 修改当前开始时间模态框 -->
+  <div id="modal-edit-start" class="fixed inset-0 z-50 hidden items-center justify-center bg-stone-900/35 backdrop-blur-[2px] p-4">
+    <div class="bg-white rounded-3xl max-w-sm w-full p-6 border border-stone-200 shadow-xl modal-animate">
+      <h3 class="text-base font-semibold text-stone-800">调整开始时间</h3>
+      <p class="text-xs text-stone-500 mt-1">忘记及时点击开始？可在此校准实际断食起始时间。</p>
+      
+      <div class="mt-4">
+        <label class="block text-xs font-medium text-stone-600 mb-1.5">选择开始日期与时间</label>
+        <input type="datetime-local" id="input-edit-start-time" class="w-full rounded-xl border border-stone-200 bg-stone-50 px-3.5 py-2.5 text-sm text-stone-800 focus:outline-none focus:border-sage-500 font-mono" />
+      </div>
+
+      <p id="edit-start-error" class="hidden text-xs text-terracotta-600 mt-2"></p>
+
+      <div class="mt-6 flex items-center justify-end gap-2.5">
+        <button type="button" data-close-modal="modal-edit-start" class="px-4 py-2 rounded-xl text-xs font-medium text-stone-600 hover:bg-stone-100 transition-colors">
+          取消
+        </button>
+        <button type="button" id="btn-save-start-time" class="px-4 py-2 rounded-xl text-xs font-medium bg-stone-800 hover:bg-stone-900 text-white transition-colors">
+          保存修改
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 2. 提前结束断食确认模态框 -->
+  <div id="modal-early-end" class="fixed inset-0 z-50 hidden items-center justify-center bg-stone-900/35 backdrop-blur-[2px] p-4">
+    <div class="bg-white rounded-3xl max-w-sm w-full p-6 border border-stone-200 shadow-xl modal-animate">
+      <div id="early-end-icon-wrap" class="w-9 h-9 rounded-full bg-terracotta-50 text-terracotta-600 flex items-center justify-center mb-3">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m9-.75a9 9 0 11-18 0 9 9 0 0118 0zm-9 3.75h.008v.008H12v-.008z" />
+        </svg>
+      </div>
+      <h3 id="early-end-title" class="text-base font-semibold text-stone-800">尚未满 16 小时，确认结束吗？</h3>
+      <p id="early-end-desc" class="text-xs text-stone-500 mt-1.5 leading-relaxed">
+        当前已坚持 0 小时 0 分钟。
+      </p>
+
+      <div class="mt-6 flex flex-col sm:flex-row items-center justify-end gap-2">
+        <button type="button" data-close-modal="modal-early-end" class="w-full sm:w-auto px-4 py-2.5 rounded-xl text-xs font-medium text-stone-600 bg-stone-100 hover:bg-stone-200/70 transition-colors">
+          继续坚持断食
+        </button>
+        <button type="button" id="btn-confirm-early-end" class="w-full sm:w-auto px-4 py-2.5 rounded-xl text-xs font-medium bg-terracotta-500 hover:bg-terracotta-600 text-white transition-colors">
+          结束并记录
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 3. 手动补录历史记录模态框 -->
+  <div id="modal-manual-entry" class="fixed inset-0 z-50 hidden items-center justify-center bg-stone-900/35 backdrop-blur-[2px] p-4">
+    <div class="bg-white rounded-3xl max-w-sm w-full p-6 border border-stone-200 shadow-xl modal-animate">
+      <h3 class="text-base font-semibold text-stone-800">补录断食记录</h3>
+      <p class="text-xs text-stone-500 mt-1">补充漏记的断食周期，满 16 小时将自动计入对应周的达标天数。</p>
+
+      <div class="mt-4 space-y-3">
+        <div>
+          <label class="block text-xs font-medium text-stone-600 mb-1">开始时间</label>
+          <input type="datetime-local" id="input-manual-start" class="w-full rounded-xl border border-stone-200 bg-stone-50 px-3.5 py-2 text-sm text-stone-800 focus:outline-none focus:border-sage-500 font-mono" />
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-stone-600 mb-1">结束时间</label>
+          <input type="datetime-local" id="input-manual-end" class="w-full rounded-xl border border-stone-200 bg-stone-50 px-3.5 py-2 text-sm text-stone-800 focus:outline-none focus:border-sage-500 font-mono" />
+        </div>
+        <div id="manual-duration-preview" class="text-xs text-stone-500 bg-stone-50 px-3 py-2 rounded-xl border border-stone-200/60 flex items-center justify-between">
+          <span>预计总时长：</span>
+          <span class="font-mono font-medium text-stone-700">--</span>
+        </div>
+      </div>
+
+      <p id="manual-error" class="hidden text-xs text-terracotta-600 mt-2"></p>
+
+      <div class="mt-6 flex items-center justify-end gap-2.5">
+        <button type="button" data-close-modal="modal-manual-entry" class="px-4 py-2 rounded-xl text-xs font-medium text-stone-600 hover:bg-stone-100 transition-colors">
+          取消
+        </button>
+        <button type="button" id="btn-save-manual" class="px-4 py-2 rounded-xl text-xs font-medium bg-sage-600 hover:bg-sage-700 text-white transition-colors">
+          添加记录
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 4. 删除历史记录确认模态框 -->
+  <div id="modal-delete-confirm" class="fixed inset-0 z-50 hidden items-center justify-center bg-stone-900/35 backdrop-blur-[2px] p-4">
+    <div class="bg-white rounded-3xl max-w-xs w-full p-6 border border-stone-200 shadow-xl modal-animate">
+      <h3 class="text-base font-semibold text-stone-800">删除此条记录？</h3>
+      <p class="text-xs text-stone-500 mt-1.5 leading-relaxed">删除后将重新计算对应周的达标积分与评分，此操作不可撤销。</p>
+      <div class="mt-5 flex items-center justify-end gap-2">
+        <button type="button" data-close-modal="modal-delete-confirm" class="px-3.5 py-2 rounded-xl text-xs font-medium text-stone-600 hover:bg-stone-100 transition-colors">
+          取消
+        </button>
+        <button type="button" id="btn-confirm-delete" class="px-3.5 py-2 rounded-xl text-xs font-medium bg-stone-800 hover:bg-stone-900 text-white transition-colors">
+          确认删除
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 5. JSON 数据备份与迁移模态框 -->
+  <div id="modal-backup" class="fixed inset-0 z-50 hidden items-center justify-center bg-stone-900/35 backdrop-blur-[2px] p-4">
+    <div class="bg-white rounded-3xl max-w-md w-full p-6 border border-stone-200 shadow-xl modal-animate">
+      <div class="flex items-center justify-between mb-1">
+        <h3 class="text-base font-semibold text-stone-800">数据导入与导出</h3>
+        <button type="button" data-close-modal="modal-backup" class="text-stone-400 hover:text-stone-700 p-1">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+      <p class="text-xs text-stone-500">跨设备迁移或本地留存您的断食历史、进行中状态及每周复盘笔记。</p>
+
+      <!-- 导出区域 -->
+      <div class="mt-4 p-4 rounded-2xl bg-stone-50 border border-stone-200/70 flex items-center justify-between gap-3">
+        <div>
+          <div class="text-xs font-semibold text-stone-800">导出标准 JSON 备份</div>
+          <div class="text-[11px] text-stone-400 mt-0.5">含全部历史记录与周评笔记</div>
+        </div>
+        <button type="button" id="btn-export-json" class="px-4 py-2 rounded-xl bg-stone-800 hover:bg-stone-900 text-white text-xs font-medium transition-colors shrink-0">
+          下载 .json
+        </button>
+      </div>
+
+      <!-- 导入区域 -->
+      <div class="mt-3 p-4 rounded-2xl bg-stone-50 border border-stone-200/70 space-y-3">
+        <div>
+          <div class="text-xs font-semibold text-stone-800">导入 JSON 备份文件</div>
+          <div class="text-[11px] text-stone-400 mt-0.5">选择先前导出的 `.json` 文件进行恢复</div>
+        </div>
+
+        <input type="file" id="input-import-json-file" accept=".json,application/json" class="block w-full text-xs text-stone-500 file:mr-3 file:py-1.5 file:px-3 file:rounded-xl file:border-0 file:text-xs file:font-medium file:bg-white file:text-stone-700 file:border file:border-stone-200 hover:file:bg-stone-100 cursor-pointer" />
+
+        <div id="json-import-preview" class="hidden p-3 rounded-xl bg-white border border-stone-200 text-xs space-y-2">
+          <div id="json-import-summary" class="text-stone-700 font-medium"></div>
+          <div class="flex items-center gap-4 text-[11px] text-stone-600">
+            <label class="inline-flex items-center gap-1.5 cursor-pointer">
+              <input type="radio" name="import-mode" value="merge" checked class="accent-sage-600" />
+              <span>合并去重（保留现有记录）</span>
+            </label>
+            <label class="inline-flex items-center gap-1.5 cursor-pointer">
+              <input type="radio" name="import-mode" value="replace" class="accent-terracotta-600" />
+              <span>完全替换</span>
+            </label>
+          </div>
+          <button type="button" id="btn-confirm-import-json" class="w-full py-2 rounded-xl bg-sage-600 hover:bg-sage-700 text-white text-xs font-medium transition-colors">
+            确认执行导入
+          </button>
+        </div>
+
+        <p id="json-import-error" class="hidden text-xs text-terracotta-600"></p>
+      </div>
+    </div>
+  </div>
+
+  <!-- 6. Apple Health 苹果健康双通道导入模态框 -->
+  <div id="modal-apple-health" class="fixed inset-0 z-50 hidden items-center justify-center bg-stone-900/35 backdrop-blur-[2px] p-4">
+    <div class="bg-white rounded-3xl max-w-lg w-full p-6 border border-stone-200 shadow-xl modal-animate max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between mb-1">
+        <div class="flex items-center gap-2">
+          <span class="w-2 h-2 rounded-full bg-terracotta-500"></span>
+          <h3 class="text-base font-semibold text-stone-800">Apple Health 苹果健康同步</h3>
+        </div>
+        <button type="button" data-close-modal="modal-apple-health" class="text-stone-400 hover:text-stone-700 p-1">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+      <p class="text-xs text-stone-500">通过健康导出文件或 iOS 快捷指令推算您的空腹与饮食间隔窗口。</p>
+
+      <!-- 双通道 Tab 切换 -->
+      <div class="grid grid-cols-2 gap-1.5 p-1 bg-stone-100 rounded-2xl mt-4">
+        <button type="button" id="tab-apple-xml" class="py-2 px-3 rounded-xl text-xs font-medium bg-white text-stone-800 shadow-sm transition-all">
+          通道 A：解析 export.xml / CSV
+        </button>
+        <button type="button" id="tab-apple-shortcut" class="py-2 px-3 rounded-xl text-xs font-medium text-stone-500 hover:text-stone-800 transition-all">
+          通道 B：iOS 快捷指令联动
+        </button>
+      </div>
+
+      <!-- 通道 A 内容：export.xml / CSV 上传解析 -->
+      <div id="panel-apple-xml" class="mt-4 space-y-3">
+        <div class="p-3.5 rounded-2xl bg-stone-50 border border-stone-200/70 text-xs text-stone-600 space-y-1.5">
+          <div class="font-medium text-stone-800">如何获取导出文件？</div>
+          <p class="text-[11px] text-stone-500 leading-relaxed">
+            打开 iPhone「健康」App → 点击右上角头像 → 滑动到底部「导出所有健康数据」→ 解压得到的 <code class="px-1 py-0.5 bg-white rounded border border-stone-200 font-mono">export.xml</code>（或第三方导出的饮食/断食 CSV）上传至此处。系统将在本地纯前端解析膳食能量间隔与睡眠空腹窗口（≥12h 片段）。
+          </p>
+        </div>
+
+        <input type="file" id="input-apple-file" accept=".xml,.csv,text/xml,text/csv" class="block w-full text-xs text-stone-500 file:mr-3 file:py-2 file:px-3.5 file:rounded-xl file:border-0 file:text-xs file:font-medium file:bg-stone-800 file:text-white hover:file:bg-stone-900 cursor-pointer" />
+
+        <div id="apple-parse-status" class="hidden text-xs text-stone-500 py-1"></div>
+
+        <!-- 解析结果预览列表 -->
+        <div id="apple-candidates-box" class="hidden space-y-2.5">
+          <div class="flex items-center justify-between text-xs">
+            <span class="font-medium text-stone-700" id="apple-candidates-count">识别到 0 条有效空腹窗口</span>
+            <span class="text-[11px] text-stone-400">自动过滤重复记录</span>
+          </div>
+          <div id="apple-candidates-list" class="max-h-44 overflow-y-auto space-y-1.5 pr-1">
+            <!-- 动态插入候选记录 -->
+          </div>
+          <button type="button" id="btn-import-apple-candidates" class="w-full py-2.5 rounded-xl bg-sage-600 hover:bg-sage-700 text-white text-xs font-medium transition-colors">
+            一键导入所选健康记录
+          </button>
+        </div>
+      </div>
+
+      <!-- 通道 B 内容：iOS 快捷指令模板 -->
+      <div id="panel-apple-shortcut" class="hidden mt-4 space-y-3">
+        <div class="p-3.5 rounded-2xl bg-stone-50 border border-stone-200/70 text-[11px] text-stone-600 space-y-1.5 leading-relaxed">
+          <div class="text-xs font-medium text-stone-800">iOS 快捷指令（Shortcuts）配置步骤：</div>
+          <ol class="list-decimal list-inside space-y-1 text-stone-500">
+            <li>在 iPhone「快捷指令」中新建指令，添加「查找健康样本」（类型选<span class="text-stone-700 font-medium">膳食能量</span>或<span class="text-stone-700 font-medium">睡眠</span>，最近 7 天）。</li>
+            <li>将样本开始/结束时间格式化为 ISO 时间（如 <code class="font-mono text-stone-700">2026-11-28T20:00:00</code>），组装为下方 JSON 结构并「拷贝到剪贴板」。</li>
+            <li>粘贴至下方输入框即可一键同步。</li>
+          </ol>
+        </div>
+
+        <div>
+          <div class="flex items-center justify-between mb-1">
+            <label class="text-xs font-medium text-stone-700">粘贴快捷指令生成的 JSON</label>
+            <button type="button" id="btn-fill-shortcut-template" class="text-[11px] text-sage-600 hover:text-sage-700 font-medium">
+              填入示例模板
+            </button>
+          </div>
+          <textarea
+            id="textarea-shortcut-json"
+            rows="5"
+            placeholder='[{"startTime": "2026-11-27T20:00:00", "endTime": "2026-11-28T12:15:00", "source": "AppleHealth"}]'
+            class="w-full rounded-2xl border border-stone-200 bg-stone-50 p-3 text-xs font-mono text-stone-800 focus:outline-none focus:border-sage-500"
+          ></textarea>
+        </div>
+
+        <p id="shortcut-error" class="hidden text-xs text-terracotta-600"></p>
+
+        <button type="button" id="btn-import-shortcut-json" class="w-full py-2.5 rounded-xl bg-stone-800 hover:bg-stone-900 text-white text-xs font-medium transition-colors">
+          解析并同步至记录器
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 轻量级 Toast 提示条 -->
+  <div id="toast" class="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 transition-all duration-300 translate-y-2">
+    <div class="bg-stone-800 text-stone-50 text-xs font-medium px-4 py-2.5 rounded-full shadow-lg flex items-center gap-2">
+      <span class="w-1.5 h-1.5 rounded-full bg-sage-400"></span>
+      <span id="toast-message">操作成功</span>
+    </div>
+  </div>
+
+  <script>
+    /**
+     * 16+8 极简断食记录器核心逻辑 v2.0
+     * 新增：JSON 导入导出、Apple Health XML/CSV & 快捷指令解析、14h(0.5分)/16h(1.0分)科学阶梯计分、每周百分制智能评分与复盘。
+     */
+    (function () {
+      // ==================== 常量与配置 ====================
+      const STORAGE_KEY = 'minimalist_fasting_tracker_v1';
+      const HALF_GOAL_HOURS = 14;         // 14 小时代谢转换线 -> 0.5 分
+      const FASTING_GOAL_HOURS = 16;      // 16 小时完整达标线 -> 1.0 分
+      const EATING_WINDOW_HOURS = 8;
+      const WEEKLY_TARGET_POINTS = 3.0;   // 每周目标 3.0 分
+      const CIRCLE_CIRCUMFERENCE = 2 * Math.PI * 112; // r = 112 => ~703.716
+
+      // 生理阶段科普定义（精准匹配 14h 代谢转换线与 16h 完整达标线）
+      const BODY_STAGES = [
+        {
+          minHours: 0,
+          maxHours: 4,
+          badge: '0-4h · 血糖平稳期',
+          title: '血糖平稳期',
+          range: '0 - 4 小时',
+          desc: '最后一餐正在被温和消化吸收，胰岛素水平开始逐步回落，血糖趋于平稳。'
+        },
+        {
+          minHours: 4,
+          maxHours: 12,
+          badge: '4-12h · 糖原消耗期',
+          title: '糖原消耗期',
+          range: '4 - 12 小时',
+          desc: '消化基本完成，身体开始动用肝脏与肌肉中储存的糖原为日常活动供能。'
+        },
+        {
+          minHours: 12,
+          maxHours: 14,
+          badge: '12-14h · 脂肪动员前奏',
+          title: '脂肪动员前奏',
+          range: '12 - 14 小时',
+          desc: '肝糖原接近耗竭，游离脂肪酸开始释放。即将抵达 14h 代谢转换线（0.5 分）。'
+        },
+        {
+          minHours: 14,
+          maxHours: 16,
+          badge: '14-16h · 代谢转换期 (0.5分)',
+          title: '代谢转换期 · 半程达成',
+          range: '14 - 16 小时',
+          desc: '已跨过 14 小时代谢转换阈值（计 0.5 分）！酮体生成显著启动，胰岛素敏感性改善。'
+        },
+        {
+          minHours: 16,
+          maxHours: Infinity,
+          badge: '16h+ · 完整自噬燃脂 (1.0分)',
+          title: '完整自噬燃脂 · 满分达成',
+          range: '16 小时以上',
+          desc: '已达成今日 16+8 完整目标（计 1.0 分）！脂肪氧化充分激活，细胞开启温和自我修复。'
+        }
+      ];
+
+      // ==================== 应用状态 ====================
+      let state = {
+        mode: 'idle',           // 'idle' | 'fasting' | 'eating'
+        startTime: null,        // timestamp (ms)
+        lastFastEndTime: null,  // 用于计算 8h 进食窗口参考
+        history: [],            // [{ id, startTime, endTime, durationMs, points, completed, source }]
+        weeklyNotes: {}         // { 'YYYY-MM-DD(周一日期)': '体感备注文本' }
+      };
+
+      let timerInterval = null;
+      let pendingDeleteId = null;
+      let selectedWeekOffset = 0; // 0 表示本周，-1 表示上周，以此类推
+      let parsedJsonPayload = null;
+      let appleCandidateRecords = [];
+
+      // ==================== DOM 引用 ====================
+      const els = {
+        weeklyCompletedCount: document.getElementById('weekly-completed-count'),
+        weeklyGoalBadge: document.getElementById('weekly-goal-badge'),
+        weeklyGoalHint: document.getElementById('weekly-goal-hint'),
+        weeklyDaysGrid: document.getElementById('weekly-days-grid'),
+
+        statusPill: document.getElementById('status-pill'),
+        statusDot: document.getElementById('status-dot'),
+        statusLabel: document.getElementById('status-label'),
+        btnToggleEatingMode: document.getElementById('btn-toggle-eating-mode'),
+
+        progressRing: document.getElementById('progress-ring'),
+        milestone14hGroup: document.getElementById('milestone-14h-group'),
+        milestone16hGroup: document.getElementById('milestone-16h-group'),
+        timerSubtitle: document.getElementById('timer-subtitle'),
+        timerDisplay: document.getElementById('timer-display'),
+        timerProgressText: document.getElementById('timer-progress-text'),
+        bodyStageBadge: document.getElementById('body-stage-badge'),
+
+        stageTitle: document.getElementById('stage-title'),
+        stageRange: document.getElementById('stage-range'),
+        stageDesc: document.getElementById('stage-desc'),
+
+        startTimeDisplay: document.getElementById('start-time-display'),
+        targetTimeLabel: document.getElementById('target-time-label'),
+        endTimeDisplay: document.getElementById('end-time-display'),
+        btnEditStart: document.getElementById('btn-edit-start'),
+
+        btnStartFast: document.getElementById('btn-start-fast'),
+        btnEndFast: document.getElementById('btn-end-fast'),
+
+        // 每周评分与复盘
+        btnPrevWeek: document.getElementById('btn-prev-week'),
+        btnNextWeek: document.getElementById('btn-next-week'),
+        reviewWeekLabel: document.getElementById('review-week-label'),
+        reviewTotalScore: document.getElementById('review-total-score'),
+        reviewGradeBadge: document.getElementById('review-grade-badge'),
+        scoreGoal: document.getElementById('score-goal'),
+        barGoal: document.getElementById('bar-goal'),
+        descGoal: document.getElementById('desc-goal'),
+        scoreConsistency: document.getElementById('score-consistency'),
+        barConsistency: document.getElementById('bar-consistency'),
+        descConsistency: document.getElementById('desc-consistency'),
+        scoreDepth: document.getElementById('score-depth'),
+        barDepth: document.getElementById('bar-depth'),
+        descDepth: document.getElementById('desc-depth'),
+        reviewAutoComment: document.getElementById('review-auto-comment'),
+        inputWeeklyNote: document.getElementById('input-weekly-note'),
+        btnSaveWeeklyNote: document.getElementById('btn-save-weekly-note'),
+
+        historyList: document.getElementById('history-list'),
+        historyEmpty: document.getElementById('history-empty'),
+        totalRecordsCount: document.getElementById('total-records-count'),
+
+        // 原有模态框与表单
+        modalEditStart: document.getElementById('modal-edit-start'),
+        inputEditStartTime: document.getElementById('input-edit-start-time'),
+        editStartError: document.getElementById('edit-start-error'),
+        btnSaveStartTime: document.getElementById('btn-save-start-time'),
+
+        modalEarlyEnd: document.getElementById('modal-early-end'),
+        earlyEndIconWrap: document.getElementById('early-end-icon-wrap'),
+        earlyEndTitle: document.getElementById('early-end-title'),
+        earlyEndDesc: document.getElementById('early-end-desc'),
+        btnConfirmEarlyEnd: document.getElementById('btn-confirm-early-end'),
+
+        modalManualEntry: document.getElementById('modal-manual-entry'),
+        btnOpenManual: document.getElementById('btn-open-manual'),
+        inputManualStart: document.getElementById('input-manual-start'),
+        inputManualEnd: document.getElementById('input-manual-end'),
+        manualDurationPreview: document.getElementById('manual-duration-preview'),
+        manualError: document.getElementById('manual-error'),
+        btnSaveManual: document.getElementById('btn-save-manual'),
+
+        modalDeleteConfirm: document.getElementById('modal-delete-confirm'),
+        btnConfirmDelete: document.getElementById('btn-confirm-delete'),
+
+        // JSON 备份模态框
+        modalBackup: document.getElementById('modal-backup'),
+        btnOpenBackup: document.getElementById('btn-open-backup'),
+        btnExportJson: document.getElementById('btn-export-json'),
+        inputImportJsonFile: document.getElementById('input-import-json-file'),
+        jsonImportPreview: document.getElementById('json-import-preview'),
+        jsonImportSummary: document.getElementById('json-import-summary'),
+        btnConfirmImportJson: document.getElementById('btn-confirm-import-json'),
+        jsonImportError: document.getElementById('json-import-error'),
+
+        // Apple Health 模态框
+        modalAppleHealth: document.getElementById('modal-apple-health'),
+        btnOpenApple: document.getElementById('btn-open-apple'),
+        tabAppleXml: document.getElementById('tab-apple-xml'),
+        tabAppleShortcut: document.getElementById('tab-apple-shortcut'),
+        panelAppleXml: document.getElementById('panel-apple-xml'),
+        panelAppleShortcut: document.getElementById('panel-apple-shortcut'),
+        inputAppleFile: document.getElementById('input-apple-file'),
+        appleParseStatus: document.getElementById('apple-parse-status'),
+        appleCandidatesBox: document.getElementById('apple-candidates-box'),
+        appleCandidatesCount: document.getElementById('apple-candidates-count'),
+        appleCandidatesList: document.getElementById('apple-candidates-list'),
+        btnImportAppleCandidates: document.getElementById('btn-import-apple-candidates'),
+        btnFillShortcutTemplate: document.getElementById('btn-fill-shortcut-template'),
+        textareaShortcutJson: document.getElementById('textarea-shortcut-json'),
+        shortcutError: document.getElementById('shortcut-error'),
+        btnImportShortcutJson: document.getElementById('btn-import-shortcut-json'),
+
+        toast: document.getElementById('toast'),
+        toastMessage: document.getElementById('toast-message')
+      };
+
+      // ==================== 工具与科学计分函数 ====================
+
+      /**
+       * 根据断食时长（毫秒）计算阶梯积分
+       * <14h => 0 分; 14h~16h => 0.5 分; >=16h => 1.0 分
+       */
+      function calculateRecordPoints(durationMs) {
+        const hours = durationMs / (3600 * 1000);
+        if (hours >= FASTING_GOAL_HOURS) return 1.0;
+        if (hours >= HALF_GOAL_HOURS) return 0.5;
+        return 0;
+      }
+
+      /**
+       * 标准化单条记录对象（兼容旧版本数据结构）
+       */
+      function normalizeRecord(raw) {
+        const startTime = Number(raw.startTime);
+        const endTime = Number(raw.endTime);
+        const durationMs = Math.max(0, endTime - startTime);
+        const points = calculateRecordPoints(durationMs);
+        return {
+          id: raw.id || ('rec_' + startTime + '_' + Math.random().toString(36).slice(2, 6)),
+          startTime,
+          endTime,
+          durationMs,
+          points,
+          completed: points >= 1.0,
+          source: raw.source || 'manual'
+        };
+      }
+
+      /**
+       * 从 localStorage 读取状态并自动迁移旧数据结构
+       */
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            state = {
+              mode: parsed.mode || 'idle',
+              startTime: parsed.startTime || null,
+              lastFastEndTime: parsed.lastFastEndTime || null,
+              history: Array.isArray(parsed.history) ? parsed.history.map(normalizeRecord) : [],
+              weeklyNotes: parsed.weeklyNotes && typeof parsed.weeklyNotes === 'object' ? parsed.weeklyNotes : {}
+            };
+          }
+        } catch (err) {
+          console.error('读取本地存储失败:', err);
+        }
+      }
+
+      /**
+       * 保存状态至 localStorage
+       */
+      function saveState() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        } catch (err) {
+          console.error('保存本地存储失败:', err);
+        }
+      }
+
+      /**
+       * 显示轻量级底部提示
+       */
+      let toastTimeout = null;
+      function showToast(msg) {
+        els.toastMessage.textContent = msg;
+        els.toast.classList.remove('opacity-0', 'translate-y-2');
+        els.toast.classList.add('opacity-100', 'translate-y-0');
+        clearTimeout(toastTimeout);
+        toastTimeout = setTimeout(() => {
+          els.toast.classList.remove('opacity-100', 'translate-y-0');
+          els.toast.classList.add('opacity-0', 'translate-y-2');
+        }, 2600);
+      }
+
+      /**
+       * 补零格式化
+       */
+      function pad2(n) {
+        return String(Math.floor(n)).padStart(2, '0');
+      }
+
+      /**
+       * 格式化毫秒为 HH:MM:SS
+       */
+      function formatHMS(ms) {
+        const totalSec = Math.max(0, Math.floor(ms / 1000));
+        const h = Math.floor(totalSec / 3600);
+        const m = Math.floor((totalSec % 3600) / 60);
+        const s = totalSec % 60;
+        return `${pad2(h)}:${pad2(m)}:${pad2(s)}`;
+      }
+
+      /**
+       * 格式化毫秒为中文简洁时长（如 16小时 20分钟）
+       */
+      function formatDurationText(ms) {
+        const totalMin = Math.max(0, Math.floor(ms / 60000));
+        const h = Math.floor(totalMin / 60);
+        const m = totalMin % 60;
+        if (h === 0) return `${m} 分钟`;
+        if (m === 0) return `${h} 小时`;
+        return `${h} 小时 ${m} 分钟`;
+      }
+
+      /**
+       * 格式化时间戳为友好日期时间（如 今天 20:30 或 11/28 20:30）
+       */
+      function formatShortDateTime(ts) {
+        if (!ts) return '-- : --';
+        const d = new Date(ts);
+        const now = new Date();
+        const isToday = d.toDateString() === now.toDateString();
+        const yesterday = new Date(now);
+        yesterday.setDate(now.getDate() - 1);
+        const isYesterday = d.toDateString() === yesterday.toDateString();
+        const tomorrow = new Date(now);
+        tomorrow.setDate(now.getDate() + 1);
+        const isTomorrow = d.toDateString() === tomorrow.toDateString();
+
+        const timeStr = `${pad2(d.getHours())}:${pad2(d.getMinutes())}`;
+        if (isToday) return `今天 ${timeStr}`;
+        if (isYesterday) return `昨天 ${timeStr}`;
+        if (isTomorrow) return `明天 ${timeStr}`;
+        return `${pad2(d.getMonth() + 1)}/${pad2(d.getDate())} ${timeStr}`;
+      }
+
+      /**
+       * 将时间戳转换为 input[type="datetime-local"] 所需的本地格式 YYYY-MM-DDTHH:MM
+       */
+      function toDateTimeLocalValue(ts) {
+        const d = new Date(ts);
+        const year = d.getFullYear();
+        const month = pad2(d.getMonth() + 1);
+        const day = pad2(d.getDate());
+        const hour = pad2(d.getHours());
+        const min = pad2(d.getMinutes());
+        return `${year}-${month}-${day}T${hour}:${min}`;
+      }
+
+      /**
+       * 获取本地日期字符串 YYYY-MM-DD（用于按日归类打卡）
+       */
+      function getLocalDateKey(ts) {
+        const d = new Date(ts);
+        return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
+      }
+
+      /**
+       * 获取指定偏移周（offset=0 为本周，-1 为上周）的周一至周日日期对象数组
+       */
+      function getWeekDaysByOffset(offset = 0) {
+        const now = new Date();
+        const currentDay = now.getDay(); // 0 (周日) - 6 (周六)
+        const diffToMonday = currentDay === 0 ? -6 : 1 - currentDay;
+        const monday = new Date(now.getFullYear(), now.getMonth(), now.getDate() + diffToMonday + offset * 7);
+        
+        const labels = ['一', '二', '三', '四', '五', '六', '日'];
+        const days = [];
+        for (let i = 0; i < 7; i++) {
+          const d = new Date(monday.getFullYear(), monday.getMonth(), monday.getDate() + i);
+          days.push({
+            label: labels[i],
+            dateObj: d,
+            dateKey: getLocalDateKey(d.getTime()),
+            dayNum: d.getDate(),
+            isToday: getLocalDateKey(d.getTime()) === getLocalDateKey(now.getTime())
+          });
+        }
+        return days;
+      }
+
+      // ==================== 核心渲染逻辑 ====================
+
+      /**
+       * 渲染本周 7 天打卡看板与 3.0 阶梯积分进度
+       */
+      function renderWeeklyBoard() {
+        const weekDays = getWeekDaysByOffset(0);
+        
+        // 统计每天的最高积分（1.0 / 0.5 / 0）以及是否有未达 14h 的短时记录
+        const dayMaxPointsMap = new Map();
+        const shortRecordDateKeys = new Set();
+
+        state.history.forEach(item => {
+          const key = getLocalDateKey(item.endTime);
+          const pts = typeof item.points === 'number' ? item.points : calculateRecordPoints(item.durationMs);
+          if (pts > 0) {
+            const prev = dayMaxPointsMap.get(key) || 0;
+            if (pts > prev) dayMaxPointsMap.set(key, pts);
+          } else {
+            shortRecordDateKeys.add(key);
+          }
+        });
+
+        // 累加本周 7 天的有效阶梯积分
+        let weeklyTotalPoints = 0;
+        weekDays.forEach(day => {
+          weeklyTotalPoints += (dayMaxPointsMap.get(day.dateKey) || 0);
+        });
+
+        // 更新数字与达标徽章
+        els.weeklyCompletedCount.textContent = weeklyTotalPoints.toFixed(1);
+        if (weeklyTotalPoints >= WEEKLY_TARGET_POINTS) {
+          els.weeklyGoalBadge.classList.remove('hidden');
+          els.weeklyGoalBadge.classList.add('inline-flex');
+          els.weeklyGoalHint.classList.add('hidden');
+        } else {
+          els.weeklyGoalBadge.classList.add('hidden');
+          els.weeklyGoalBadge.classList.remove('inline-flex');
+          els.weeklyGoalHint.classList.remove('hidden');
+        }
+
+        // 渲染 7 天方块（区分 1.0 满圆点、0.5 半圆点、普通记录）
+        els.weeklyDaysGrid.innerHTML = weekDays.map(day => {
+          const pts = dayMaxPointsMap.get(day.dateKey) || 0;
+          const hasShortOnly = pts === 0 && shortRecordDateKeys.has(day.dateKey);
+
+          let cardClass = 'bg-stone-50 border-stone-200/70 text-stone-500';
+          let circleClass = 'bg-white border border-stone-200 text-stone-400';
+          let iconHtml = `<span class="text-xs font-mono">${day.dayNum}</span>`;
+
+          if (pts >= 1.0) {
+            // 1.0 完整达标（深鼠尾草绿满圆）
+            cardClass = 'bg-sage-50/90 border-sage-300 text-sage-800 shadow-[0_1px_4px_rgba(107,138,110,0.12)]';
+            circleClass = 'bg-sage-600 text-white border-transparent';
+            iconHtml = `
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5" />
+              </svg>
+            `;
+          } else if (pts === 0.5) {
+            // 0.5 半程代谢启动（琥珀柔金半圆标识）
+            cardClass = 'bg-amber-50/90 border-amber-200 text-amber-800 shadow-[0_1px_4px_rgba(196,147,63,0.12)]';
+            circleClass = 'bg-amber-500/15 border border-amber-500 text-amber-700 font-mono text-[10px] font-bold';
+            iconHtml = `0.5`;
+          } else if (hasShortOnly) {
+            cardClass = 'bg-stone-100/80 border-stone-300/70 text-stone-600';
+            circleClass = 'bg-stone-200/70 text-stone-600 border border-stone-300';
+          } else if (day.isToday) {
+            cardClass = 'bg-white border-stone-400 text-stone-800';
+            circleClass = 'bg-stone-100 text-stone-800 font-semibold';
+          }
+
+          return `
+            <div class="flex flex-col items-center py-2.5 px-1 rounded-2xl border transition-all ${cardClass}">
+              <span class="text-[11px] mb-1.5 ${day.isToday ? 'font-semibold text-stone-800' : 'opacity-75'}">周${day.label}</span>
+              <div class="w-7 h-7 rounded-full flex items-center justify-center transition-all ${circleClass}">
+                ${iconHtml}
+              </div>
+              <span class="mt-1 h-1 w-1 rounded-full ${day.isToday ? 'bg-stone-800' : 'bg-transparent'}"></span>
+            </div>
+          `;
+        }).join('');
+      }
+
+      /**
+       * 计算并渲染指定偏移周（selectedWeekOffset）的多维百分制打分与复盘
+       */
+      function renderWeeklyReview() {
+        const weekDays = getWeekDaysByOffset(selectedWeekOffset);
+        const startDay = weekDays[0].dateObj;
+        const endDay = weekDays[6].dateObj;
+        const weekKey = weekDays[0].dateKey;
+
+        const titlePrefix = selectedWeekOffset === 0 ? '本周' : selectedWeekOffset === -1 ? '上周' : `${Math.abs(selectedWeekOffset)}周前`;
+        els.reviewWeekLabel.textContent = `${titlePrefix} (${pad2(startDay.getMonth() + 1)}/${pad2(startDay.getDate())} - ${pad2(endDay.getMonth() + 1)}/${pad2(endDay.getDate())})`;
+        els.btnNextWeek.disabled = selectedWeekOffset >= 0;
+
+        // 筛选落在该周（周一 00:00 至周日 23:59:59）的所有记录
+        const weekStartTs = new Date(startDay.getFullYear(), startDay.getMonth(), startDay.getDate(), 0, 0, 0).getTime();
+        const weekEndTs = new Date(endDay.getFullYear(), endDay.getMonth(), endDay.getDate(), 23, 59, 59, 999).getTime();
+
+        const weekRecords = state.history.filter(r => r.endTime >= weekStartTs && r.endTime <= weekEndTs);
+
+        // 1. 目标达成度（满分 50 分）：按日取最高积分累加，目标 3.0 分
+        const dayMaxPoints = new Map();
+        weekRecords.forEach(r => {
+          const dk = getLocalDateKey(r.endTime);
+          const pts = typeof r.points === 'number' ? r.points : calculateRecordPoints(r.durationMs);
+          if (pts > (dayMaxPoints.get(dk) || 0)) {
+            dayMaxPoints.set(dk, pts);
+          }
+        });
+        let totalPoints = 0;
+        dayMaxPoints.forEach(v => { totalPoints += v; });
+
+        const goalScore = Math.min(50, Math.round((totalPoints / WEEKLY_TARGET_POINTS) * 50));
+        els.scoreGoal.textContent = goalScore;
+        els.barGoal.style.width = `${(goalScore / 50) * 100}%`;
+        els.descGoal.textContent = totalPoints > WEEKLY_TARGET_POINTS
+          ? `累计 ${totalPoints.toFixed(1)} / 3.0 分（超额完成）`
+          : `累计 ${totalPoints.toFixed(1)} / 3.0 分`;
+
+        // 2. 节律一致性（满分 30 分）：计算有效断食（≥14h）开始时间点的昼夜分钟标准差
+        const validRecords = weekRecords.filter(r => calculateRecordPoints(r.durationMs) > 0);
+        let consistencyScore = 0;
+        if (validRecords.length === 0) {
+          consistencyScore = 0;
+          els.descConsistency.textContent = '暂无 ≥14h 有效记录';
+        } else if (validRecords.length === 1) {
+          consistencyScore = 18;
+          els.descConsistency.textContent = '单次启动，继续保持固定晚餐时间';
+        } else {
+          // 将开始时刻转为距离当天 18:00 的偏移分钟数（处理跨午夜环绕问题）
+          const startOffsetsMin = validRecords.map(r => {
+            const d = new Date(r.startTime);
+            let mins = d.getHours() * 60 + d.getMinutes();
+            if (mins < 12 * 60) mins += 24 * 60; // 凌晨归入前夜周期
+            return mins;
+          });
+          const mean = startOffsetsMin.reduce((a, b) => a + b, 0) / startOffsetsMin.length;
+          const variance = startOffsetsMin.reduce((acc, val) => acc + Math.pow(val - mean, 2), 0) / startOffsetsMin.length;
+          const stdDevMin = Math.sqrt(variance); // 标准差（分钟）
+
+          // 标准差 <= 30 分钟得满分 30；每增加 10 分钟扣 1.5 分
+          if (stdDevMin <= 30) {
+            consistencyScore = 30;
+          } else {
+            consistencyScore = Math.max(8, Math.round(30 - ((stdDevMin - 30) / 10) * 1.5));
+          }
+          els.descConsistency.textContent = `开启时刻波动 ±${Math.round(stdDevMin)} 分钟`;
+        }
+        els.scoreConsistency.textContent = consistencyScore;
+        els.barConsistency.style.width = `${(consistencyScore / 30) * 100}%`;
+
+        // 3. 平均深度与续航（满分 20 分）：评估有效断食的平均时长（16h 为黄金基准）
+        let depthScore = 0;
+        if (validRecords.length === 0) {
+          depthScore = 0;
+          els.descDepth.textContent = '有效平均时长 --';
+        } else {
+          const avgHours = validRecords.reduce((acc, r) => acc + r.durationMs / 3600000, 0) / validRecords.length;
+          if (avgHours >= 16 && avgHours <= 18.5) {
+            depthScore = 20;
+          } else if (avgHours >= 14 && avgHours < 16) {
+            depthScore = Math.round(12 + ((avgHours - 14) / 2) * 8);
+          } else if (avgHours > 18.5) {
+            // 极端过长（>20h）适度提示温和节律
+            depthScore = Math.max(14, Math.round(20 - (avgHours - 18.5) * 1.5));
+          }
+          els.descDepth.textContent = `有效平均 ${avgHours.toFixed(1)} 小时`;
+        }
+        els.scoreDepth.textContent = depthScore;
+        els.barDepth.style.width = `${(depthScore / 20) * 100}%`;
+
+        // 总分与等级评定（S / A / B / C）
+        const totalScore = weekRecords.length === 0 ? 0 : goalScore + consistencyScore + depthScore;
+        els.reviewTotalScore.textContent = totalScore;
+
+        let grade = 'C';
+        let badgeStyle = 'bg-stone-100 border-stone-200 text-stone-600';
+        let comment = '';
+
+        if (totalScore >= 90) {
+          grade = 'S';
+          badgeStyle = 'bg-sage-600 border-sage-600 text-white shadow-sm';
+          comment = '卓越的代谢节律！您不仅稳定达成了每周 3.0 断食积分，且开启时间高度契合生物钟，胰岛素敏感性与脂肪氧化处于理想稳态。';
+        } else if (totalScore >= 75) {
+          grade = 'A';
+          badgeStyle = 'bg-sage-50 border-sage-300 text-sage-700';
+          comment = '表现稳健！已建立良好的间歇性断食习惯。若能进一步固定晚间停止进食的时间点，昼夜节律修复效益将更上一层楼。';
+        } else if (totalScore >= 50) {
+          grade = 'B';
+          badgeStyle = 'bg-amber-50 border-amber-200 text-amber-700';
+          comment = '循序渐进的起步！14 小时以上的半程断食已成功触发代谢转换。下周可尝试将 1–2 次 14h 延伸至 16h，轻松冲击 3.0 满分目标。';
+        } else {
+          grade = 'C';
+          badgeStyle = 'bg-stone-100 border-stone-200 text-stone-500';
+          comment = validRecords.length === 0
+            ? '本周尚处于轻松休整期。无需焦虑，从今晚提前 1 小时结束晚餐开始，即可温和开启 14h 代谢转换之旅。'
+            : '本周断食频次或时长偏低，建议在工作日选择 2–3 天保持规律作息，避免过度饥饿后的报复性进食。';
+        }
+
+        els.reviewGradeBadge.textContent = grade;
+        els.reviewGradeBadge.className = `w-10 h-10 rounded-2xl border flex items-center justify-center font-mono text-lg font-bold transition-all ${badgeStyle}`;
+        els.reviewAutoComment.textContent = comment;
+
+        // 填充当前周的体感笔记
+        els.inputWeeklyNote.value = state.weeklyNotes[weekKey] || '';
+      }
+
+      /**
+       * 根据已断食小时数获取对应的生理阶段信息
+       */
+      function getBodyStage(elapsedHours) {
+        for (const stage of BODY_STAGES) {
+          if (elapsedHours >= stage.minHours && elapsedHours < stage.maxHours) {
+            return stage;
+          }
+        }
+        return BODY_STAGES[BODY_STAGES.length - 1];
+      }
+
+      /**
+       * 更新实时计时器与界面状态
+       */
+      function updateTimerUI() {
+        const now = Date.now();
+
+        if (state.mode === 'fasting' && state.startTime) {
+          // ---- 模式 1：断食进行中 ----
+          const elapsedMs = Math.max(0, now - state.startTime);
+          const elapsedHours = elapsedMs / (1000 * 3600);
+          const halfMs = HALF_GOAL_HOURS * 3600 * 1000;
+          const goalMs = FASTING_GOAL_HOURS * 3600 * 1000;
+          const progressRatio = Math.min(1, elapsedMs / goalMs);
+          const percentage = Math.floor((elapsedMs / goalMs) * 100);
+
+          // 顶部状态栏
+          els.statusPill.className = 'inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-medium bg-sage-50 text-sage-700 border border-sage-200/80';
+          els.statusDot.className = 'w-2 h-2 rounded-full bg-sage-600 animate-subtle-pulse';
+          els.statusLabel.textContent = '16+8 断食中';
+          els.btnToggleEatingMode.classList.add('hidden');
+
+          // 圆环进度条与双刻度点亮状态
+          const offset = CIRCLE_CIRCUMFERENCE * (1 - progressRatio);
+          els.progressRing.style.stroke = elapsedMs >= goalMs ? '#6B8A6E' : (elapsedMs >= halfMs ? '#C4933F' : '#6B8A6E');
+          els.progressRing.style.strokeDashoffset = offset;
+          els.milestone14hGroup.style.opacity = '1';
+          els.milestone16hGroup.style.opacity = '1';
+
+          // 中心时间文本
+          els.timerSubtitle.textContent = '已坚持断食';
+          els.timerDisplay.textContent = formatHMS(elapsedMs);
+
+          if (elapsedMs >= goalMs) {
+            const extraMs = elapsedMs - goalMs;
+            els.timerProgressText.innerHTML = `<span class="text-sage-600 font-semibold">已达 16h (1.0分)</span> · 超出 ${formatDurationText(extraMs)}`;
+          } else if (elapsedMs >= halfMs) {
+            const remainTo16Ms = goalMs - elapsedMs;
+            els.timerProgressText.innerHTML = `<span class="text-amber-600 font-semibold">已达 14h (0.5分)</span> · 距满分还差 ${formatDurationText(remainTo16Ms)}`;
+          } else {
+            const remainTo14Ms = halfMs - elapsedMs;
+            els.timerProgressText.textContent = `完成 ${percentage}% · 距 14h 半程还差 ${formatDurationText(remainTo14Ms)}`;
+          }
+
+          // 生理阶段更新
+          const stage = getBodyStage(elapsedHours);
+          const isHalfStage = elapsedHours >= 14 && elapsedHours < 16;
+          els.bodyStageBadge.className = isHalfStage
+            ? 'mt-3 px-3 py-1 rounded-full bg-amber-50 border border-amber-200/90 text-amber-700 text-[11px] font-medium max-w-[205px] truncate'
+            : 'mt-3 px-3 py-1 rounded-full bg-sage-50 border border-sage-200/80 text-sage-700 text-[11px] font-medium max-w-[205px] truncate';
+          els.bodyStageBadge.textContent = stage.badge;
+          els.stageTitle.textContent = stage.title;
+          els.stageRange.textContent = `(${stage.range})`;
+          els.stageDesc.textContent = stage.desc;
+
+          // 开始与预计结束时间
+          els.startTimeDisplay.textContent = formatShortDateTime(state.startTime);
+          els.targetTimeLabel.textContent = elapsedMs < halfMs ? '14h 半程线' : '16h 满分线';
+          els.endTimeDisplay.textContent = formatShortDateTime(state.startTime + (elapsedMs < halfMs ? halfMs : goalMs));
+          els.btnEditStart.classList.remove('hidden');
+
+          // 底部按钮切换
+          els.btnStartFast.classList.add('hidden');
+          els.btnEndFast.classList.remove('hidden');
+
+        } else if (state.mode === 'eating' && state.startTime) {
+          // ---- 模式 2：8 小时进食窗口 ----
+          const elapsedMs = Math.max(0, now - state.startTime);
+          const windowMs = EATING_WINDOW_HOURS * 3600 * 1000;
+          const remainMs = Math.max(0, windowMs - elapsedMs);
+          const progressRatio = Math.min(1, elapsedMs / windowMs);
+          const percentage = Math.min(100, Math.floor((elapsedMs / windowMs) * 100));
+
+          els.statusPill.className = 'inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-medium bg-terracotta-50 text-terracotta-600 border border-terracotta-200/80';
+          els.statusDot.className = 'w-2 h-2 rounded-full bg-terracotta-500 animate-subtle-pulse';
+          els.statusLabel.textContent = '8h 进食窗口';
+          els.btnToggleEatingMode.classList.remove('hidden');
+          els.btnToggleEatingMode.textContent = '返回准备状态';
+
+          const offset = CIRCLE_CIRCUMFERENCE * (1 - progressRatio);
+          els.progressRing.style.stroke = '#C27456';
+          els.progressRing.style.strokeDashoffset = offset;
+          els.milestone14hGroup.style.opacity = '0.2';
+          els.milestone16hGroup.style.opacity = '0.2';
+
+          els.timerSubtitle.textContent = remainMs > 0 ? '进食窗口剩余' : '进食窗口已结束';
+          els.timerDisplay.textContent = remainMs > 0 ? formatHMS(remainMs) : '00:00:00';
+          els.timerProgressText.textContent = remainMs > 0 ? `已过 ${percentage}% · 建议均衡营养` : '可以随时开启下一轮断食';
+
+          els.bodyStageBadge.className = 'mt-3 px-3 py-1 rounded-full bg-terracotta-50 border border-terracotta-200/80 text-terracotta-600 text-[11px] font-medium max-w-[195px] truncate';
+          els.bodyStageBadge.textContent = '营养补给窗口期';
+          els.stageTitle.textContent = '温和进食 · 滋养身体';
+          els.stageRange.textContent = '(8 小时窗口)';
+          els.stageDesc.textContent = '在 8 小时内摄入优质蛋白、膳食纤维与健康脂肪，避免暴饮暴食，为下次断食蓄能。';
+
+          els.startTimeDisplay.textContent = formatShortDateTime(state.startTime);
+          els.targetTimeLabel.textContent = '窗口结束 (+8h)';
+          els.endTimeDisplay.textContent = formatShortDateTime(state.startTime + windowMs);
+          els.btnEditStart.classList.add('hidden');
+
+          els.btnStartFast.classList.remove('hidden');
+          els.btnEndFast.classList.add('hidden');
+
+        } else {
+          // ---- 模式 3：空闲准备状态 ----
+          els.statusPill.className = 'inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-medium bg-stone-100 text-stone-600';
+          els.statusDot.className = 'w-2 h-2 rounded-full bg-stone-400';
+          els.statusLabel.textContent = '准备就绪';
+          els.btnToggleEatingMode.classList.remove('hidden');
+          els.btnToggleEatingMode.textContent = '切换至 8h 进食窗口';
+
+          els.progressRing.style.stroke = '#6B8A6E';
+          els.progressRing.style.strokeDashoffset = CIRCLE_CIRCUMFERENCE;
+          els.milestone14hGroup.style.opacity = '0.75';
+          els.milestone16hGroup.style.opacity = '0.75';
+
+          els.timerSubtitle.textContent = '目标时长';
+          els.timerDisplay.textContent = '16:00:00';
+          els.timerProgressText.textContent = '14h 计 0.5 分 · 16h 计 1.0 分';
+
+          els.bodyStageBadge.className = 'mt-3 px-3 py-1 rounded-full bg-stone-100 border border-stone-200/80 text-stone-600 text-[11px] font-medium max-w-[195px] truncate';
+          els.bodyStageBadge.textContent = '静待开启断食周期';
+          els.stageTitle.textContent = '准备阶段 · 身心归零';
+          els.stageRange.textContent = '(14h / 16h 阶梯)';
+          els.stageDesc.textContent = '晚餐后点击开始断食。满 14 小时跨越代谢转换线计 0.5 分，满 16 小时完整达标计 1.0 分。';
+
+          els.startTimeDisplay.textContent = '-- : --';
+          els.targetTimeLabel.textContent = '预计达成 (+16h)';
+          els.endTimeDisplay.textContent = '-- : --';
+          els.btnEditStart.classList.add('hidden');
+
+          els.btnStartFast.classList.remove('hidden');
+          els.btnEndFast.classList.add('hidden');
+        }
+      }
+
+      /**
+       * 渲染历史断食记录列表（支持 1.0 / 0.5 / 0 阶梯徽章与来源标识）
+       */
+      function renderHistoryList() {
+        const sorted = [...state.history].sort((a, b) => b.endTime - a.endTime);
+        els.totalRecordsCount.textContent = `共 ${sorted.length} 条`;
+
+        if (sorted.length === 0) {
+          els.historyList.innerHTML = '';
+          els.historyEmpty.classList.remove('hidden');
+          return;
+        }
+
+        els.historyEmpty.classList.add('hidden');
+        els.historyList.innerHTML = sorted.map(item => {
+          const endDate = new Date(item.endTime);
+          const dateLabel = `${endDate.getFullYear()}/${pad2(endDate.getMonth() + 1)}/${pad2(endDate.getDate())}`;
+          const startStr = formatShortDateTime(item.startTime);
+          const endStr = formatShortDateTime(item.endTime);
+          const durationStr = formatDurationText(item.durationMs);
+          const pts = typeof item.points === 'number' ? item.points : calculateRecordPoints(item.durationMs);
+
+          let badgeHtml = '';
+          if (pts >= 1.0) {
+            badgeHtml = `<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-sage-50 text-sage-700 border border-sage-200/80">
+                 <span class="w-1.5 h-1.5 rounded-full bg-sage-600"></span>完整燃脂 +1.0分
+               </span>`;
+          } else if (pts === 0.5) {
+            badgeHtml = `<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-amber-50 text-amber-700 border border-amber-200/90">
+                 <span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span>代谢转换 +0.5分
+               </span>`;
+          } else {
+            badgeHtml = `<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-stone-100 text-stone-500 border border-stone-200/80">
+                 未满 14h
+               </span>`;
+          }
+
+          const sourceTag = item.source === 'apple_health'
+            ? `<span class="text-[10px] px-1.5 py-0.5 rounded bg-terracotta-50 text-terracotta-600 border border-terracotta-200/60">Apple 健康</span>`
+            : '';
+
+          return `
+            <div class="group flex items-center justify-between p-3.5 rounded-2xl bg-stone-50/70 hover:bg-stone-100/70 border border-stone-200/60 transition-colors">
+              <div class="space-y-1">
+                <div class="flex items-center gap-2 flex-wrap">
+                  <span class="text-xs font-semibold text-stone-800 font-mono">${dateLabel}</span>
+                  ${badgeHtml}
+                  ${sourceTag}
+                </div>
+                <div class="text-xs text-stone-500 flex items-center gap-2 flex-wrap">
+                  <span class="font-mono text-[11px]">${startStr} → ${endStr}</span>
+                  <span class="text-stone-300">·</span>
+                  <span class="font-medium text-stone-700">坚持 ${durationStr}</span>
+                </div>
+              </div>
+
+              <button
+                type="button"
+                data-delete-id="${item.id}"
+                class="p-2 rounded-xl text-stone-400 hover:text-terracotta-600 hover:bg-white transition-colors"
+                title="删除此记录"
+              >
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M14.74 9l-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 01-2.244 2.077H8.084a2.25 2.25 0 01-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 00-3.478-.397m-12 .562c.34-.059.68-.114 1.022-.165m0 0a48.11 48.11 0 013.478-.397m7.5 0v-.916c0-1.18-.91-2.164-2.09-2.201a51.964 51.964 0 00-3.32 0c-1.18.037-2.09 1.022-2.09 2.201v.916m7.5 0a48.667 48.667 0 00-7.5 0" />
+                </svg>
+              </button>
+            </div>
+          `;
+        }).join('');
+      }
+
+      /**
+       * 全局刷新视图
+       */
+      function renderAll() {
+        renderWeeklyBoard();
+        updateTimerUI();
+        renderWeeklyReview();
+        renderHistoryList();
+      }
+
+      // ==================== 业务交互处理 ====================
+
+      /**
+       * 开始断食
+       */
+      function startFasting() {
+        state.mode = 'fasting';
+        state.startTime = Date.now();
+        saveState();
+        renderAll();
+        showToast('已开启 16+8 断食，保持水分补充');
+      }
+
+      /**
+       * 完成并保存断食记录（自动计算 0 / 0.5 / 1.0 阶梯分值）
+       */
+      function finalizeFastingRecord(endTimeTs) {
+        const startTs = state.startTime;
+        const durationMs = Math.max(0, endTimeTs - startTs);
+        const pts = calculateRecordPoints(durationMs);
+
+        const record = {
+          id: 'fast_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+          startTime: startTs,
+          endTime: endTimeTs,
+          durationMs: durationMs,
+          points: pts,
+          completed: pts >= 1.0,
+          source: 'timer'
+        };
+
+        state.history.push(record);
+        state.mode = 'eating';
+        state.startTime = endTimeTs;
+        state.lastFastEndTime = endTimeTs;
+
+        saveState();
+        renderAll();
+
+        if (pts >= 1.0) {
+          showToast('恭喜完成 16+8 完整断食！已计入 +1.0 分');
+        } else if (pts === 0.5) {
+          showToast('已跨越 14h 代谢转换线！计入 +0.5 分');
+        } else {
+          showToast('已结束本次断食并保存实际时长');
+        }
+      }
+
+      /**
+       * 点击“结束本次断食”按钮（区分 <14h 提示与 14h~16h 半程提示）
+       */
+      function handleEndFastingClick() {
+        if (state.mode !== 'fasting' || !state.startTime) return;
+        const now = Date.now();
+        const elapsedMs = now - state.startTime;
+        const halfMs = HALF_GOAL_HOURS * 3600 * 1000;
+        const goalMs = FASTING_GOAL_HOURS * 3600 * 1000;
+
+        if (elapsedMs >= goalMs) {
+          finalizeFastingRecord(now);
+        } else if (elapsedMs >= halfMs) {
+          // 14h ~ 16h 之间：已获得 0.5 分，询问是否直接结算 0.5 分或冲刺 16h
+          const elapsedStr = formatDurationText(elapsedMs);
+          const remainTo16 = formatDurationText(goalMs - elapsedMs);
+          els.earlyEndIconWrap.className = 'w-9 h-9 rounded-full bg-amber-50 text-amber-600 flex items-center justify-center mb-3';
+          els.earlyEndTitle.textContent = '已达成 14h 半程 (+0.5 分)，现在结束吗？';
+          els.earlyEndDesc.textContent = `当前已坚持 ${elapsedStr}，已跨过代谢转换线可计入 0.5 分。再坚持 ${remainTo16} 即可获得完整 1.0 分。`;
+          els.btnConfirmEarlyEnd.className = 'w-full sm:w-auto px-4 py-2.5 rounded-xl text-xs font-medium bg-amber-500 hover:bg-amber-600 text-white transition-colors';
+          els.btnConfirmEarlyEnd.textContent = '结算 0.5 分并结束';
+          openModal(els.modalEarlyEnd);
+        } else {
+          // < 14h：尚未跨过 14h 阈值
+          const elapsedStr = formatDurationText(elapsedMs);
+          const remainTo14 = formatDurationText(halfMs - elapsedMs);
+          els.earlyEndIconWrap.className = 'w-9 h-9 rounded-full bg-terracotta-50 text-terracotta-600 flex items-center justify-center mb-3';
+          els.earlyEndTitle.textContent = '尚未满 14 小时半程线，确认结束吗？';
+          els.earlyEndDesc.textContent = `当前已坚持 ${elapsedStr}（距离 14h 半程达标线还差 ${remainTo14}）。提前结束将保存记录，但不计入本周达标积分。`;
+          els.btnConfirmEarlyEnd.className = 'w-full sm:w-auto px-4 py-2.5 rounded-xl text-xs font-medium bg-terracotta-500 hover:bg-terracotta-600 text-white transition-colors';
+          els.btnConfirmEarlyEnd.textContent = '结束并记录';
+          openModal(els.modalEarlyEnd);
+        }
+      }
+
+      /**
+       * 切换 8h 进食窗口与空闲状态
+       */
+      function toggleEatingWindowMode() {
+        if (state.mode === 'fasting') return;
+        if (state.mode === 'eating') {
+          state.mode = 'idle';
+          state.startTime = null;
+          showToast('已切换回准备状态');
+        } else {
+          state.mode = 'eating';
+          state.startTime = state.lastFastEndTime || Date.now();
+          showToast('已开启 8 小时进食窗口计时');
+        }
+        saveState();
+        updateTimerUI();
+      }
+
+      // ==================== 模态框控制 ====================
+
+      function openModal(modalEl) {
+        modalEl.classList.remove('hidden');
+        modalEl.classList.add('flex');
+      }
+
+      function closeModal(modalEl) {
+        modalEl.classList.add('hidden');
+        modalEl.classList.remove('flex');
+      }
+
+      // 绑定通用关闭按钮
+      document.querySelectorAll('[data-close-modal]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const targetId = btn.getAttribute('data-close-modal');
+          const targetEl = document.getElementById(targetId);
+          if (targetEl) closeModal(targetEl);
+        });
+      });
+
+      // 点击遮罩层关闭模态框
+      [els.modalEditStart, els.modalEarlyEnd, els.modalManualEntry, els.modalDeleteConfirm, els.modalBackup, els.modalAppleHealth].forEach(modal => {
+        modal.addEventListener('click', (e) => {
+          if (e.target === modal) closeModal(modal);
+        });
+      });
+      // 实时预览补录时长（展示 0 / 0.5 / 1.0 阶梯积分）
+      function updateManualPreview() {
+        const sVal = els.inputManualStart.value;
+        const eVal = els.inputManualEnd.value;
+        const spanEl = els.manualDurationPreview.querySelector('span:last-child');
+        if (!sVal || !eVal) {
+          spanEl.textContent = '--';
+          return;
+        }
+        const sTs = new Date(sVal).getTime();
+        const eTs = new Date(eVal).getTime();
+        if (isNaN(sTs) || isNaN(eTs) || eTs <= sTs) {
+          spanEl.textContent = '结束时间需晚于开始时间';
+          spanEl.className = 'font-mono font-medium text-terracotta-600';
+          return;
+        }
+        const diffMs = eTs - sTs;
+        const pts = calculateRecordPoints(diffMs);
+        if (pts >= 1.0) {
+          spanEl.textContent = `${formatDurationText(diffMs)} (完整达标 +1.0分)`;
+          spanEl.className = 'font-mono font-medium text-sage-600';
+        } else if (pts === 0.5) {
+          spanEl.textContent = `${formatDurationText(diffMs)} (代谢转换 +0.5分)`;
+          spanEl.className = 'font-mono font-medium text-amber-600';
+        } else {
+          spanEl.textContent = `${formatDurationText(diffMs)} (未满 14h · 0分)`;
+          spanEl.className = 'font-mono font-medium text-stone-600';
+        }
+      }
+
+      els.inputManualStart.addEventListener('change', updateManualPreview);
+      els.inputManualEnd.addEventListener('change', updateManualPreview);
+
+      // 保存补录记录
+      els.btnSaveManual.addEventListener('click', () => {
+        const sVal = els.inputManualStart.value;
+        const eVal = els.inputManualEnd.value;
+        if (!sVal || !eVal) {
+          els.manualError.textContent = '请完整填写开始与结束时间';
+          els.manualError.classList.remove('hidden');
+          return;
+        }
+        const sTs = new Date(sVal).getTime();
+        const eTs = new Date(eVal).getTime();
+        if (isNaN(sTs) || isNaN(eTs) || eTs <= sTs) {
+          els.manualError.textContent = '结束时间必须晚于开始时间';
+          els.manualError.classList.remove('hidden');
+          return;
+        }
+        if (eTs > Date.now() + 60000) {
+          els.manualError.textContent = '结束时间不能晚于当前时间';
+          els.manualError.classList.remove('hidden');
+          return;
+        }
+
+        const durationMs = eTs - sTs;
+        const pts = calculateRecordPoints(durationMs);
+
+        state.history.push({
+          id: 'manual_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+          startTime: sTs,
+          endTime: eTs,
+          durationMs: durationMs,
+          points: pts,
+          completed: pts >= 1.0,
+          source: 'manual'
+        });
+
+        saveState();
+        renderAll();
+        closeModal(els.modalManualEntry);
+        showToast(pts >= 1.0 ? '补录成功，已计入 +1.0 分' : (pts === 0.5 ? '补录成功，已计入 +0.5 分' : '补录成功'));
+      });
+      // ==================== 每周复盘导航与笔记保存 ====================
+      els.btnPrevWeek.addEventListener('click', () => {
+        selectedWeekOffset -= 1;
+        renderWeeklyReview();
+      });
+
+      els.btnNextWeek.addEventListener('click', () => {
+        if (selectedWeekOffset < 0) {
+          selectedWeekOffset += 1;
+          renderWeeklyReview();
+        }
+      });
+
+      els.btnSaveWeeklyNote.addEventListener('click', () => {
+        const weekDays = getWeekDaysByOffset(selectedWeekOffset);
+        const weekKey = weekDays[0].dateKey;
+        const noteText = els.inputWeeklyNote.value.trim();
+        if (noteText) {
+          state.weeklyNotes[weekKey] = noteText;
+        } else {
+          delete state.weeklyNotes[weekKey];
+        }
+        saveState();
+        showToast('已保存本周体感复盘笔记');
+      });
+
+      // ==================== 1. JSON 数据导入与导出 ====================
+      els.btnOpenBackup.addEventListener('click', () => {
+        parsedJsonPayload = null;
+        els.inputImportJsonFile.value = '';
+        els.jsonImportPreview.classList.add('hidden');
+        els.jsonImportError.classList.add('hidden');
+        openModal(els.modalBackup);
+      });
+
+      els.btnExportJson.addEventListener('click', () => {
+        const exportObj = {
+          app: 'minimalist-16-8-fasting-tracker',
+          version: 2,
+          exportedAt: new Date().toISOString(),
+          data: state
+        };
+        const blob = new Blob([JSON.stringify(exportObj, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        const todayStr = getLocalDateKey(Date.now());
+        a.href = url;
+        a.download = `fasting-records-${todayStr}.json`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+        showToast(`已导出 fasting-records-${todayStr}.json`);
+      });
+
+      els.inputImportJsonFile.addEventListener('change', (e) => {
+        const file = e.target.files && e.target.files[0];
+        els.jsonImportError.classList.add('hidden');
+        els.jsonImportPreview.classList.add('hidden');
+        parsedJsonPayload = null;
+        if (!file) return;
+
+        const reader = new FileReader();
+        reader.onload = (evt) => {
+          try {
+            const rawObj = JSON.parse(evt.target.result);
+            const payload = rawObj.data && Array.isArray(rawObj.data.history) ? rawObj.data : rawObj;
+            if (!payload || !Array.isArray(payload.history)) {
+              throw new Error('JSON 文件格式不正确，未找到有效的 history 记录数组');
+            }
+            const normalizedHistory = payload.history
+              .filter(r => r && r.startTime && r.endTime && r.endTime > r.startTime)
+              .map(normalizeRecord);
+
+            parsedJsonPayload = {
+              mode: payload.mode || 'idle',
+              startTime: payload.startTime || null,
+              lastFastEndTime: payload.lastFastEndTime || null,
+              history: normalizedHistory,
+              weeklyNotes: payload.weeklyNotes && typeof payload.weeklyNotes === 'object' ? payload.weeklyNotes : {}
+            };
+
+            const noteCount = Object.keys(parsedJsonPayload.weeklyNotes).length;
+            els.jsonImportSummary.textContent = `解析成功：包含 ${normalizedHistory.length} 条断食记录，${noteCount} 条周复盘笔记。`;
+            els.jsonImportPreview.classList.remove('hidden');
+          } catch (err) {
+            els.jsonImportError.textContent = '解析失败：' + (err.message || '无效的 JSON 文件');
+            els.jsonImportError.classList.remove('hidden');
+          }
+        };
+        reader.readAsText(file);
+      });
+
+      els.btnConfirmImportJson.addEventListener('click', () => {
+        if (!parsedJsonPayload) return;
+        const modeEl = document.querySelector('input[name="import-mode"]:checked');
+        const importMode = modeEl ? modeEl.value : 'merge';
+
+        if (importMode === 'replace') {
+          state = parsedJsonPayload;
+          showToast(`已完全替换，共载入 ${state.history.length} 条记录`);
+        } else {
+          // 智能去重合并（按 id 或起止时间 5 分钟内重叠判重）
+          let addedCount = 0;
+          parsedJsonPayload.history.forEach(incoming => {
+            const isDup = state.history.some(existing =>
+              existing.id === incoming.id ||
+              (Math.abs(existing.startTime - incoming.startTime) < 300000 && Math.abs(existing.endTime - incoming.endTime) < 300000)
+            );
+            if (!isDup) {
+              state.history.push(incoming);
+              addedCount++;
+            }
+          });
+          state.weeklyNotes = { ...state.weeklyNotes, ...parsedJsonPayload.weeklyNotes };
+          showToast(`合并完成：新增 ${addedCount} 条不重复记录`);
+        }
+
+        saveState();
+        renderAll();
+        closeModal(els.modalBackup);
+      });
+
+      // ==================== 2. Apple Health 双通道导入 ====================
+      els.btnOpenApple.addEventListener('click', () => {
+        appleCandidateRecords = [];
+        els.inputAppleFile.value = '';
+        els.appleParseStatus.classList.add('hidden');
+        els.appleCandidatesBox.classList.add('hidden');
+        els.shortcutError.classList.add('hidden');
+        openModal(els.modalAppleHealth);
+      });
+
+      // 切换 Apple Health 双通道 Tab
+      els.tabAppleXml.addEventListener('click', () => {
+        els.tabAppleXml.className = 'py-2 px-3 rounded-xl text-xs font-medium bg-white text-stone-800 shadow-sm transition-all';
+        els.tabAppleShortcut.className = 'py-2 px-3 rounded-xl text-xs font-medium text-stone-500 hover:text-stone-800 transition-all';
+        els.panelAppleXml.classList.remove('hidden');
+        els.panelAppleShortcut.classList.add('hidden');
+      });
+
+      els.tabAppleShortcut.addEventListener('click', () => {
+        els.tabAppleShortcut.className = 'py-2 px-3 rounded-xl text-xs font-medium bg-white text-stone-800 shadow-sm transition-all';
+        els.tabAppleXml.className = 'py-2 px-3 rounded-xl text-xs font-medium text-stone-500 hover:text-stone-800 transition-all';
+        els.panelAppleShortcut.classList.remove('hidden');
+        els.panelAppleXml.classList.add('hidden');
+      });
+
+      /**
+       * 通道 A：解析 Apple Health export.xml 或 CSV
+       * 提取膳食能量记录（HKQuantityTypeIdentifierDietaryEnergyConsumed）之间的空腹间隔，以及夜间睡眠自然禁食窗口
+       */
+      els.inputAppleFile.addEventListener('change', (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+
+        els.appleParseStatus.textContent = '正在分析健康数据（大文件可能需要数秒）...';
+        els.appleParseStatus.classList.remove('hidden');
+        els.appleCandidatesBox.classList.add('hidden');
+        appleCandidateRecords = [];
+
+        const reader = new FileReader();
+        reader.onload = (evt) => {
+          const text = evt.target.result;
+          const fileName = file.name.toLowerCase();
+
+          try {
+            let detected = [];
+            if (fileName.endsWith('.csv')) {
+              detected = parseHealthCsv(text);
+            } else {
+              detected = parseAppleHealthXml(text);
+            }
+
+            // 过滤掉与本地已有记录高度重叠的条目
+            appleCandidateRecords = detected.filter(cand => {
+              return !state.history.some(ex =>
+                Math.abs(ex.startTime - cand.startTime) < 600000 && Math.abs(ex.endTime - cand.endTime) < 600000
+              );
+            });
+
+            if (appleCandidateRecords.length === 0) {
+              els.appleParseStatus.textContent = detected.length > 0
+                ? `识别到 ${detected.length} 条窗口，但均已存在于您的本地记录中。`
+                : '未在文件中识别出 ≥12 小时的膳食间隔或睡眠空腹窗口。';
+              return;
+            }
+
+            els.appleParseStatus.classList.add('hidden');
+            els.appleCandidatesCount.textContent = `识别到 ${appleCandidateRecords.length} 条可导入窗口`;
+            els.appleCandidatesList.innerHTML = appleCandidateRecords.map((item, idx) => {
+              const pts = calculateRecordPoints(item.durationMs);
+              const tag = pts >= 1.0 ? '+1.0分' : (pts === 0.5 ? '+0.5分' : '0分');
+              return `
+                <label class="flex items-center justify-between p-2.5 rounded-xl bg-stone-50 border border-stone-200/70 text-xs cursor-pointer hover:bg-stone-100/70">
+                  <div class="flex items-center gap-2.5">
+                    <input type="checkbox" data-apple-idx="${idx}" checked class="accent-sage-600 rounded" />
+                    <div>
+                      <div class="font-mono text-[11px] text-stone-800">${formatShortDateTime(item.startTime)} → ${formatShortDateTime(item.endTime)}</div>
+                      <div class="text-[11px] text-stone-400">${item.hint} · ${formatDurationText(item.durationMs)}</div>
+                    </div>
+                  </div>
+                  <span class="font-mono text-[11px] font-medium ${pts >= 1 ? 'text-sage-600' : (pts === 0.5 ? 'text-amber-600' : 'text-stone-400')}">${tag}</span>
+                </label>
+              `;
+            }).join('');
+            els.appleCandidatesBox.classList.remove('hidden');
+          } catch (err) {
+            els.appleParseStatus.textContent = '文件解析出错：' + (err.message || '请确认文件完整性');
+          }
+        };
+        reader.readAsText(file);
+      });
+
+      /**
+       * 使用正则流式扫描提取 Apple Health export.xml 中的膳食记录与睡眠分析（避免大 XML DOMParser 内存溢出）
+       */
+      function parseAppleHealthXml(xmlText) {
+        const mealTimestamps = [];
+        const sleepSessions = [];
+
+        // 匹配 <Record ... /> 标签
+        const recordRegex = /<Record\b([^>]+)\/?>/g;
+        let match;
+        while ((match = recordRegex.exec(xmlText)) !== null) {
+          const attrs = match[1];
+          if (attrs.includes('HKQuantityTypeIdentifierDietaryEnergyConsumed') || attrs.includes('HKQuantityTypeIdentifierDietaryCarbohydrates')) {
+            const startMatch = attrs.match(/startDate="([^"]+)"/);
+            if (startMatch) {
+              const ts = Date.parse(startMatch[1].replace(' ', 'T'));
+              if (!isNaN(ts)) mealTimestamps.push(ts);
+            }
+          } else if (attrs.includes('HKCategoryTypeIdentifierSleepAnalysis')) {
+            const startMatch = attrs.match(/startDate="([^"]+)"/);
+            const endMatch = attrs.match(/endDate="([^"]+)"/);
+            if (startMatch && endMatch) {
+              const sTs = Date.parse(startMatch[1].replace(' ', 'T'));
+              const eTs = Date.parse(endMatch[1].replace(' ', 'T'));
+              if (!isNaN(sTs) && !isNaN(eTs) && eTs > sTs) {
+                sleepSessions.push({ startTime: sTs, endTime: eTs });
+              }
+            }
+          }
+        }
+
+        const results = [];
+        const minWindowMs = 12 * 3600 * 1000; // 至少 12 小时才纳入候选
+        const maxWindowMs = 36 * 3600 * 1000; // 超过 36 小时视为漏记断档
+
+        // 1. 优先从相邻进食记录之间的间隔推算断食周期
+        if (mealTimestamps.length >= 2) {
+          mealTimestamps.sort((a, b) => a - b);
+          for (let i = 1; i < mealTimestamps.length; i++) {
+            const diff = mealTimestamps[i] - mealTimestamps[i - 1];
+            if (diff >= minWindowMs && diff <= maxWindowMs) {
+              results.push({
+                id: 'ah_meal_' + mealTimestamps[i],
+                startTime: mealTimestamps[i - 1],
+                endTime: mealTimestamps[i],
+                durationMs: diff,
+                points: calculateRecordPoints(diff),
+                completed: diff >= FASTING_GOAL_HOURS * 3600 * 1000,
+                source: 'apple_health',
+                hint: '膳食能量间隔推算'
+              });
+            }
+          }
+        }
+
+        // 2. 若无足够膳食记录，则从夜间睡眠推算自然空腹（睡前 3h 晚餐 + 睡眠 + 醒后 1h 早餐）
+        if (results.length === 0 && sleepSessions.length > 0) {
+          sleepSessions.sort((a, b) => a.startTime - b.startTime);
+          // 合并同一夜碎片化睡眠段（间隔小于 2 小时合并为一晚）
+          const mergedNights = [];
+          sleepSessions.forEach(seg => {
+            const last = mergedNights[mergedNights.length - 1];
+            if (last && seg.startTime - last.endTime < 2 * 3600 * 1000) {
+              last.endTime = Math.max(last.endTime, seg.endTime);
+            } else {
+              mergedNights.push({ ...seg });
+            }
+          });
+
+          mergedNights.forEach(night => {
+            const sleepHours = (night.endTime - night.startTime) / 3600000;
+            if (sleepHours >= 5 && sleepHours <= 14) {
+              const estStart = night.startTime - 3 * 3600 * 1000;
+              const estEnd = night.endTime + 1 * 3600 * 1000;
+              const diff = estEnd - estStart;
+              if (diff >= minWindowMs) {
+                results.push({
+                  id: 'ah_sleep_' + night.endTime,
+                  startTime: estStart,
+                  endTime: estEnd,
+                  durationMs: diff,
+                  points: calculateRecordPoints(diff),
+                  completed: diff >= FASTING_GOAL_HOURS * 3600 * 1000,
+                  source: 'apple_health',
+                  hint: '夜间睡眠自然空腹推算'
+                });
+              }
+            }
+          });
+        }
+
+        return results.slice(-30); // 最多展示最近 30 条候选
+      }
+
+      /**
+       * 解析通用健康 CSV（支持包含 startTime, endTime 或 start, end 列的 CSV）
+       */
+      function parseHealthCsv(csvText) {
+        const lines = csvText.split(/\r?\n/).filter(l => l.trim());
+        if (lines.length < 2) return [];
+        const headers = lines[0].split(',').map(h => h.trim().toLowerCase());
+        const startIdx = headers.findIndex(h => h.includes('start'));
+        const endIdx = headers.findIndex(h => h.includes('end'));
+        if (startIdx === -1 || endIdx === -1) {
+          throw new Error('CSV 需包含 start 与 end 时间列');
+        }
+        const results = [];
+        for (let i = 1; i < lines.length; i++) {
+          const cols = lines[i].split(',');
+          const sTs = Date.parse(cols[startIdx]);
+          const eTs = Date.parse(cols[endIdx]);
+          if (!isNaN(sTs) && !isNaN(eTs) && eTs - sTs >= 12 * 3600 * 1000) {
+            const diff = eTs - sTs;
+            results.push({
+              id: 'ah_csv_' + eTs,
+              startTime: sTs,
+              endTime: eTs,
+              durationMs: diff,
+              points: calculateRecordPoints(diff),
+              completed: diff >= FASTING_GOAL_HOURS * 3600 * 1000,
+              source: 'apple_health',
+              hint: '健康 CSV 记录'
+            });
+          }
+        }
+        return results;
+      }
+
+      // 一键导入勾选的 Apple Health 候选记录
+      els.btnImportAppleCandidates.addEventListener('click', () => {
+        const checkboxes = els.appleCandidatesList.querySelectorAll('input[type="checkbox"]:checked');
+        let importedCount = 0;
+        checkboxes.forEach(cb => {
+          const idx = Number(cb.getAttribute('data-apple-idx'));
+          const item = appleCandidateRecords[idx];
+          if (item) {
+            const { hint, ...cleanRecord } = item;
+            state.history.push(cleanRecord);
+            importedCount++;
+          }
+        });
+        saveState();
+        renderAll();
+        closeModal(els.modalAppleHealth);
+        showToast(`已成功从 Apple Health 导入 ${importedCount} 条记录`);
+      });
+
+      // 通道 B：填入快捷指令 JSON 示例模板
+      els.btnFillShortcutTemplate.addEventListener('click', () => {
+        const now = Date.now();
+        const yesterday20 = new Date(now - 24 * 3600 * 1000);
+        yesterday20.setHours(20, 0, 0, 0);
+        const today1230 = new Date(now);
+        today1230.setHours(12, 30, 0, 0);
+        if (today1230.getTime() <= yesterday20.getTime()) {
+          today1230.setDate(today1230.getDate() + 1);
+        }
+
+        const sample = [
+          {
+            startTime: toDateTimeLocalValue(yesterday20.getTime()),
+            endTime: toDateTimeLocalValue(today1230.getTime()),
+            source: 'apple_health'
+          }
+        ];
+        els.textareaShortcutJson.value = JSON.stringify(sample, null, 2);
+        els.shortcutError.classList.add('hidden');
+      });
+
+      // 通道 B：解析并同步快捷指令粘贴的 JSON
+      els.btnImportShortcutJson.addEventListener('click', () => {
+        els.shortcutError.classList.add('hidden');
+        const rawText = els.textareaShortcutJson.value.trim();
+        if (!rawText) {
+          els.shortcutError.textContent = '请先粘贴快捷指令生成的 JSON 内容';
+          els.shortcutError.classList.remove('hidden');
+          return;
+        }
+        try {
+          const parsed = JSON.parse(rawText);
+          const arr = Array.isArray(parsed) ? parsed : [parsed];
+          let added = 0;
+
+          arr.forEach(item => {
+            const sTs = typeof item.startTime === 'number' ? item.startTime : Date.parse(item.startTime);
+            const eTs = typeof item.endTime === 'number' ? item.endTime : Date.parse(item.endTime);
+            if (!isNaN(sTs) && !isNaN(eTs) && eTs > sTs) {
+              const isDup = state.history.some(ex =>
+                Math.abs(ex.startTime - sTs) < 300000 && Math.abs(ex.endTime - eTs) < 300000
+              );
+              if (!isDup) {
+                state.history.push(normalizeRecord({
+                  startTime: sTs,
+                  endTime: eTs,
+                  source: 'apple_health'
+                }));
+                added++;
+              }
+            }
+          });
+
+          if (added === 0) {
+            throw new Error('未发现有效的新断食时间段（请检查时间格式或是否已存在）');
+          }
+
+          saveState();
+          renderAll();
+          closeModal(els.modalAppleHealth);
+          showToast(`已通过快捷指令同步 ${added} 条记录`);
+        } catch (err) {
+          els.shortcutError.textContent = '同步失败：' + (err.message || 'JSON 格式有误');
+          els.shortcutError.classList.remove('hidden');
+        }
+      });
+
+      // 绑定核心按钮
+      els.btnStartFast.addEventListener('click', startFasting);
+      els.btnEndFast.addEventListener('click', handleEndFastingClick);
+      els.btnToggleEatingMode.addEventListener('click', toggleEatingWindowMode);
+
+      // ==================== 初始化与定时器 ====================
+      function init() {
+        loadState();
+        renderAll();
+        // 每秒更新一次实时计时器
+        timerInterval = setInterval(() => {
+          if (state.mode === 'fasting' || state.mode === 'eating') {
+            updateTimerUI();
+          }
+        }, 1000);
+      }
+
+      window.addEventListener('DOMContentLoaded', init);
+    })();
+  </script>
 </body>
 </html>
