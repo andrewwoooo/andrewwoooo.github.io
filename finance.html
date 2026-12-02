@@ -202,7 +202,7 @@
           <div>
             <div class="flex items-center justify-between mb-2">
               <h2 class="text-sm font-semibold">资产负债变化趋势 (CNY)</h2>
-              <span class="text-[11px] text-slate-400">点击节点看备注或删除</span>
+              <span class="text-[11px] text-slate-400">点击节点看备注、编辑或删除</span>
             </div>
             <div id="seriesTabs" class="flex items-center space-x-1.5 overflow-x-auto no-scrollbar pb-2 mb-2"></div>
           </div>
@@ -211,11 +211,16 @@
           </div>
           <div class="mt-3 p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/80 text-xs text-slate-600 dark:text-slate-300 border border-slate-200/50 dark:border-slate-700/50 flex items-center justify-between gap-2">
             <div class="truncate">
-              📝 <span id="selectedNote">点击图表节点可查看或删除对应日期的数据。</span>
+              📝 <span id="selectedNote">点击图表节点可查看、编辑或删除对应日期的数据。</span>
             </div>
-            <button onclick="deleteSelectedSnapshot()" id="deleteSnapBtn" class="flex-shrink-0 px-2 py-1 rounded-lg bg-rose-500/10 text-rose-400 hover:bg-rose-500/20 text-[11px] font-medium transition">
-              🗑️ 删除此期
-            </button>
+            <div class="flex items-center space-x-1.5 flex-shrink-0">
+              <button onclick="editSelectedSnapshot()" id="editSnapBtn" class="px-2 py-1 rounded-lg bg-indigo-500/15 text-indigo-400 hover:bg-indigo-500/25 text-[11px] font-medium transition">
+                ✏️ 编辑此期
+              </button>
+              <button onclick="deleteSelectedSnapshot()" id="deleteSnapBtn" class="px-2 py-1 rounded-lg bg-rose-500/10 text-rose-400 hover:bg-rose-500/20 text-[11px] font-medium transition">
+                🗑️ 删除此期
+              </button>
+            </div>
           </div>
         </div>
 
@@ -375,12 +380,12 @@
     </div>
   </div>
 
-  <!-- ==================== 月度更新 / 录入快照弹窗 ==================== -->
+  <!-- ==================== 月度更新 / 编辑快照弹窗 ==================== -->
   <div id="entryModal" class="fixed inset-0 bg-black/60 backdrop-blur-sm hidden items-center justify-center p-3 sm:p-4 z-50 overflow-y-auto">
     <div class="bg-white dark:bg-carddark w-full max-w-2xl rounded-2xl p-4 sm:p-5 shadow-xl border border-slate-200 dark:border-slate-700 space-y-4 my-auto max-h-[90vh] overflow-y-auto">
       <div class="flex items-center justify-between sticky top-0 bg-white dark:bg-carddark pb-2 border-b border-slate-200 dark:border-slate-700 z-10">
         <div>
-          <h3 class="text-base font-bold">月度资产负债表更新</h3>
+          <h3 class="text-base font-bold" id="modalTitle">月度资产负债表更新</h3>
           <p class="text-[11px] text-slate-400" id="modalSubHint">已载入最新一期资产价格与账户，直接修改最新数字即可</p>
         </div>
         <button onclick="closeModal()" class="text-slate-400 hover:text-slate-200 text-lg p-1">✕</button>
@@ -570,6 +575,7 @@
     let pieMode = 'category';
     let isPrivacy = false;
     let selectedSnapDate = null;
+    let editingOriginalDate = null; // 记录正在编辑的原始日期（若修改了日期则替换旧记录）
 
     let trendChart = null;
     let pieChart = null;
@@ -1416,35 +1422,58 @@
       });
     }
 
-    // ==================== 动态录入与删除表单逻辑 ====================
-    function openModal() {
-      const latest = snapshots[snapshots.length - 1] || { items: {}, gold: {}, debt: {} };
-      const todayStr = new Date().toISOString().slice(0, 10);
-      document.getElementById('inpDate').value = todayStr;
-      document.getElementById('inpNote').value = (latest.date === todayStr && latest.note) ? latest.note : '';
-      document.getElementById('modalSubHint').innerText = `已载入最新一期 (${latest.date || todayStr}) 的资产价格，直接修改最新数字即可`;
+    // ==================== 动态录入、编辑与删除表单逻辑 ====================
+    function populateModalWithSnapshot(sourceSnap, targetDate, isEditMode = false) {
+      document.getElementById('inpDate').value = targetDate;
+      document.getElementById('inpNote').value = isEditMode
+        ? (sourceSnap.note || '')
+        : (sourceSnap.date === targetDate && sourceSnap.note ? sourceSnap.note : '');
+
+      document.getElementById('modalTitle').innerText = isEditMode
+        ? `编辑历史记录 (${targetDate})`
+        : '月度资产负债表更新';
+      document.getElementById('modalSubHint').innerText = isEditMode
+        ? '修改该期任意资产、负债或日期后点击保存即可覆盖'
+        : `已载入最新一期 (${sourceSnap.date || targetDate}) 的资产价格，直接修改最新数字即可`;
 
       modalDraftItems = {};
       DYNAMIC_CATEGORIES.forEach(cat => {
-        const existingList = (latest.items && latest.items[cat.key]) || [];
+        const existingList = (sourceSnap.items && sourceSnap.items[cat.key]) || [];
         modalDraftItems[cat.key] = existingList.length
           ? JSON.parse(JSON.stringify(existingList))
           : [{ name: cat.key === 'pension' ? '企业年金' : '', curr: 'CNY', amount: 0 }];
       });
 
-      document.getElementById('inpGoldGrams').value = latest.gold?.grams ?? 0;
-      document.getElementById('inpGoldValue').value = latest.gold?.value ?? 0;
+      document.getElementById('inpGoldGrams').value = sourceSnap.gold?.grams ?? 0;
+      document.getElementById('inpGoldValue').value = sourceSnap.gold?.value ?? 0;
       updateModalGoldPreview();
 
-      document.getElementById('inpMortgage').value = latest.debt?.mortgage ?? 0;
-      document.getElementById('inpCreditCard').value = latest.debt?.creditCard ?? 0;
+      document.getElementById('inpMortgage').value = sourceSnap.debt?.mortgage ?? 0;
+      document.getElementById('inpCreditCard').value = sourceSnap.debt?.creditCard ?? 0;
 
       renderDynamicModalGroups();
       document.getElementById('entryModal').classList.remove('hidden');
       document.getElementById('entryModal').classList.add('flex');
     }
 
+    // 新增月度更新（默认日期为今天，带入最新一期数据）
+    function openModal() {
+      editingOriginalDate = null;
+      const latest = snapshots[snapshots.length - 1] || { items: {}, gold: {}, debt: {} };
+      const todayStr = new Date().toISOString().slice(0, 10);
+      populateModalWithSnapshot(latest, todayStr, false);
+    }
+
+    // 编辑当前在折线图上选中的那一期历史快照
+    function editSelectedSnapshot() {
+      const target = snapshots.find(s => s.date === selectedSnapDate) || snapshots[snapshots.length - 1];
+      if (!target) return;
+      editingOriginalDate = target.date;
+      populateModalWithSnapshot(target, target.date, true);
+    }
+
     function closeModal() {
+      editingOriginalDate = null;
       document.getElementById('entryModal').classList.add('hidden');
       document.getElementById('entryModal').classList.remove('flex');
     }
@@ -1538,6 +1567,11 @@
         }
       };
 
+      // 如果是编辑模式且修改了日期，先移除原来的旧日期记录
+      if (editingOriginalDate && editingOriginalDate !== date) {
+        snapshots = snapshots.filter(s => s.date !== editingOriginalDate);
+      }
+
       const idx = snapshots.findIndex(s => s.date === date);
       if (idx >= 0) snapshots[idx] = newEntry;
       else snapshots.push(newEntry);
@@ -1551,7 +1585,7 @@
     async function deleteSelectedSnapshot() {
       if (!selectedSnapDate) return;
       if (snapshots.length <= 1) {
-        return alert('至少需要保留 1 期基准记录，无法全部删除。如需修改请直接点右上角「+ 月度更新」覆盖同日期数据。');
+        return alert('至少需要保留 1 期基准记录，无法全部删除。如需修改请直接点「✏️ 编辑此期」覆盖数据。');
       }
       if (!confirm(`确定要删除 ${selectedSnapDate} 的这条资产负债记录吗？此操作不可恢复。`)) {
         return;
