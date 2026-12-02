@@ -55,7 +55,7 @@
   <div id="lockScreen" class="fixed inset-0 z-50 bg-slate-950/95 backdrop-blur-xl flex items-center justify-center p-4">
     <div class="w-full max-w-sm bg-carddark border border-slate-700/80 rounded-3xl p-6 shadow-2xl space-y-5 text-center">
       <div class="w-16 h-16 mx-auto rounded-2xl bg-indigo-500/15 border border-indigo-500/30 flex items-center justify-center overflow-hidden shadow-lg">
-        <img src="./logo.png" alt="Logo" onerror="this.style.display='none'; this.nextElementSibling.style.display='block';" class="w-full h-full object-cover" />
+        <img src="./finance.png" alt="Logo" onerror="this.style.display='none'; this.nextElementSibling.style.display='block';" class="w-full h-full object-cover" />
         <span class="text-2xl hidden">🔐</span>
       </div>
 
@@ -202,15 +202,20 @@
           <div>
             <div class="flex items-center justify-between mb-2">
               <h2 class="text-sm font-semibold">资产负债变化趋势 (CNY)</h2>
-              <span class="text-[11px] text-slate-400">点击节点看备注</span>
+              <span class="text-[11px] text-slate-400">点击节点看备注或删除</span>
             </div>
             <div id="seriesTabs" class="flex items-center space-x-1.5 overflow-x-auto no-scrollbar pb-2 mb-2"></div>
           </div>
           <div class="h-60 relative">
             <canvas id="trendChart"></canvas>
           </div>
-          <div class="mt-3 p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/80 text-xs text-slate-600 dark:text-slate-300 border border-slate-200/50 dark:border-slate-700/50">
-            📝 <span id="selectedNote">点击右上角「+ 月度更新」录入你的第一笔资产负债数据。</span>
+          <div class="mt-3 p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/80 text-xs text-slate-600 dark:text-slate-300 border border-slate-200/50 dark:border-slate-700/50 flex items-center justify-between gap-2">
+            <div class="truncate">
+              📝 <span id="selectedNote">点击图表节点可查看或删除对应日期的数据。</span>
+            </div>
+            <button onclick="deleteSelectedSnapshot()" id="deleteSnapBtn" class="flex-shrink-0 px-2 py-1 rounded-lg bg-rose-500/10 text-rose-400 hover:bg-rose-500/20 text-[11px] font-medium transition">
+              🗑️ 删除此期
+            </button>
           </div>
         </div>
 
@@ -564,6 +569,7 @@
     let activeTrendSeries = 'net_worth';
     let pieMode = 'category';
     let isPrivacy = false;
+    let selectedSnapDate = null;
 
     let trendChart = null;
     let pieChart = null;
@@ -578,7 +584,6 @@
       if (iconMobile) iconMobile.classList.add('spin-anim');
 
       try {
-        // 使用 open.er-api.com 免费公共汇率端点 (以 CNY 为基准反算)
         const controller = new AbortController();
         const timeoutId = setTimeout(() => controller.abort(), 6000);
         const res = await fetch('https://open.er-api.com/v6/latest/CNY', { signal: controller.signal });
@@ -719,7 +724,6 @@
       document.getElementById('lockScreen').classList.add('hidden');
       document.getElementById('appContainer').classList.remove('hidden');
       renderAll();
-      // 解锁后后台自动同步最新实时汇率
       fetchLiveRates(false);
     }
 
@@ -892,6 +896,8 @@
 
       document.getElementById('kpiNetCash').innerText = formatCny(mLatest.netCashAfterCard);
       document.getElementById('kpiGoldWeight').innerText = `积存金: ${mLatest.goldGrams}g (¥${Math.round(mLatest.goldUnitPrice)}/g)`;
+
+      selectedSnapDate = latest.date;
       document.getElementById('selectedNote').innerText = `${latest.date}：${latest.note || '无备注'}`;
 
       renderTrendTabs();
@@ -1036,6 +1042,7 @@
           onClick: (e, elements) => {
             if (elements.length > 0) {
               const item = snapshots[elements[0].index];
+              selectedSnapDate = item.date;
               document.getElementById('selectedNote').innerText = `${item.date}：${item.note || '无备注'}`;
             }
           },
@@ -1409,7 +1416,7 @@
       });
     }
 
-    // ==================== 动态录入表单逻辑 ====================
+    // ==================== 动态录入与删除表单逻辑 ====================
     function openModal() {
       const latest = snapshots[snapshots.length - 1] || { items: {}, gold: {}, debt: {} };
       const todayStr = new Date().toISOString().slice(0, 10);
@@ -1538,6 +1545,19 @@
       snapshots.sort((a, b) => a.date.localeCompare(b.date));
       await persistVault();
       closeModal();
+      renderAll();
+    }
+
+    async function deleteSelectedSnapshot() {
+      if (!selectedSnapDate) return;
+      if (snapshots.length <= 1) {
+        return alert('至少需要保留 1 期基准记录，无法全部删除。如需修改请直接点右上角「+ 月度更新」覆盖同日期数据。');
+      }
+      if (!confirm(`确定要删除 ${selectedSnapDate} 的这条资产负债记录吗？此操作不可恢复。`)) {
+        return;
+      }
+      snapshots = snapshots.filter(s => s.date !== selectedSnapDate);
+      await persistVault();
       renderAll();
     }
 
