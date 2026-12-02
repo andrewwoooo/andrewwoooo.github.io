@@ -1,0 +1,1575 @@
+<!DOCTYPE html>
+<html lang="zh-CN" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="资产负债表" />
+  <title>个人资产负债与财务跑道看板</title>
+  <!-- 网页标签图标 & iPad/iPhone 主屏幕 App 图标 -->
+  <link rel="icon" type="image/png" href="./finance.png" />
+  <link rel="apple-touch-icon" href="./finance.png" />
+  <link rel="apple-touch-icon" sizes="180x180" href="./finance.png" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            slatebg: '#0b1120',
+            carddark: '#151f32',
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    body {
+      -webkit-tap-highlight-color: transparent;
+      padding-top: env(safe-area-inset-top);
+      padding-bottom: env(safe-area-inset-bottom);
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", sans-serif;
+    }
+    .privacy-blur {
+      filter: blur(8px);
+      user-select: none;
+    }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+  </style>
+</head>
+<body class="bg-slate-100 dark:bg-slatebg text-slate-800 dark:text-slate-100 min-h-screen transition-colors duration-200">
+
+  <!-- ==================== 锁屏 / 设密界面 ==================== -->
+  <div id="lockScreen" class="fixed inset-0 z-50 bg-slate-950/95 backdrop-blur-xl flex items-center justify-center p-4">
+    <div class="w-full max-w-sm bg-carddark border border-slate-700/80 rounded-3xl p-6 shadow-2xl space-y-5 text-center">
+      <div class="w-14 h-14 mx-auto rounded-2xl bg-indigo-500/15 border border-indigo-500/30 flex items-center justify-center text-2xl">
+        🔐
+      </div>
+
+      <!-- 解锁视图 -->
+      <div id="unlockView" class="space-y-4">
+        <div>
+          <h2 class="text-lg font-bold text-white">已锁定 · 个人资产负债表</h2>
+          <p class="text-xs text-slate-400 mt-1">AES-256 本地端到端加密保护</p>
+        </div>
+        <form onsubmit="handleUnlock(event)" class="space-y-3">
+          <input type="password" id="unlockPwdInput" placeholder="输入主密码解锁..." required
+            class="w-full px-4 py-3 rounded-xl bg-slate-900 border border-slate-700 text-center text-sm text-white focus:outline-none focus:border-indigo-500" />
+          <p id="unlockError" class="text-xs text-rose-400 hidden">密码错误，无法解密数据</p>
+          <button type="submit" class="w-full py-3 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-semibold shadow-lg shadow-indigo-600/20 active:scale-95 transition">
+            解锁进入
+          </button>
+        </form>
+        <div class="pt-2 border-t border-slate-800 flex items-center justify-between text-[11px] text-slate-500">
+          <label class="cursor-pointer hover:text-slate-300 transition">
+            导入加密备份
+            <input type="file" accept=".json" onchange="importEncryptedFromLock(event)" class="hidden" />
+          </label>
+          <button onclick="hardResetVault()" class="hover:text-rose-400 transition">忘记密码 / 重置</button>
+        </div>
+      </div>
+
+      <!-- 首次设密视图 -->
+      <div id="setupView" class="space-y-4 hidden">
+        <div>
+          <h2 class="text-lg font-bold text-white">初始化私密资产库</h2>
+          <p class="text-xs text-slate-400 mt-1">设置主密码，所有账户明细与备份文件均用此密码加密</p>
+        </div>
+        <form onsubmit="handleSetup(event)" class="space-y-3">
+          <input type="password" id="setupPwd1" placeholder="设置主密码（至少4位）" minlength="4" required
+            class="w-full px-4 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-center text-sm text-white focus:outline-none focus:border-indigo-500" />
+          <input type="password" id="setupPwd2" placeholder="再次确认主密码" minlength="4" required
+            class="w-full px-4 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-center text-sm text-white focus:outline-none focus:border-indigo-500" />
+          <p id="setupError" class="text-xs text-rose-400 hidden"></p>
+          <button type="submit" class="w-full py-3 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-semibold shadow-lg shadow-indigo-600/20 active:scale-95 transition">
+            创建空白加密看板
+          </button>
+        </form>
+        <div class="pt-2 border-t border-slate-800 text-[11px] text-slate-500">
+          <label class="cursor-pointer hover:text-slate-300 transition">
+            已有备份文件？点击导入 JSON
+            <input type="file" accept=".json" onchange="importEncryptedFromLock(event)" class="hidden" />
+          </label>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 主应用容器 ==================== -->
+  <div id="appContainer" class="max-w-5xl mx-auto px-4 py-4 space-y-4 hidden">
+    
+    <!-- 顶部导航栏 -->
+    <header class="flex flex-wrap items-center justify-between gap-2.5">
+      <div class="flex items-center space-x-2">
+        <div class="bg-white dark:bg-carddark p-1 rounded-xl border border-slate-200 dark:border-slate-700 flex text-xs font-bold shadow-sm">
+          <button onclick="switchPage('balance')" id="nav-balance" class="px-3 py-1.5 rounded-lg bg-indigo-600 text-white transition">
+            📊 资产负债总览
+          </button>
+          <button onclick="switchPage('runway')" id="nav-runway" class="px-3 py-1.5 rounded-lg text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-white transition">
+            ⏳ 可消耗年限
+          </button>
+        </div>
+        <button onclick="openFxModal()" id="fxBadge" class="hidden md:inline-block text-[11px] px-2.5 py-1 rounded-full bg-indigo-500/10 text-indigo-400 border border-indigo-500/20 hover:bg-indigo-500/20 transition">
+          汇率设置 ✎
+        </button>
+      </div>
+
+      <div class="flex items-center space-x-1.5">
+        <button onclick="openFxModal()" class="md:hidden p-2 rounded-xl bg-white dark:bg-carddark shadow-sm border border-slate-200 dark:border-slate-700 text-xs font-semibold text-indigo-400" title="汇率设置">
+          💱
+        </button>
+        <button onclick="togglePrivacy()" class="p-2 rounded-xl bg-white dark:bg-carddark shadow-sm border border-slate-200 dark:border-slate-700 text-sm active:scale-95 transition" title="数字打码">
+          <span id="privacyIcon">👁️</span>
+        </button>
+        <button onclick="lockApp()" class="p-2 rounded-xl bg-white dark:bg-carddark shadow-sm border border-slate-200 dark:border-slate-700 text-sm active:scale-95 transition" title="立即锁定">
+          🔒
+        </button>
+        <button onclick="toggleTheme()" class="p-2 rounded-xl bg-white dark:bg-carddark shadow-sm border border-slate-200 dark:border-slate-700 text-sm active:scale-95 transition" title="切换主题">
+          🌓
+        </button>
+        <button onclick="openModal()" class="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold shadow-sm active:scale-95 transition">
+          + 月度更新
+        </button>
+      </div>
+    </header>
+
+    <!-- ===================================================================== -->
+    <!-- 页面 1：资产负债总览 (Balance Sheet)                                   -->
+    <!-- ===================================================================== -->
+    <div id="page-balance" class="space-y-4">
+      
+      <!-- 顶部 4 张核心财务卡片（统一人民币本位） -->
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+        <div class="bg-white dark:bg-carddark p-4 rounded-2xl shadow-sm border border-slate-200/60 dark:border-slate-700/60">
+          <div class="flex items-center justify-between">
+            <span class="text-xs text-slate-500 dark:text-slate-400">净资产 (CNY)</span>
+            <span class="text-[10px] text-slate-400" id="lastUpdated">-</span>
+          </div>
+          <div class="text-xl sm:text-2xl font-bold tracking-tight mt-1 sensitive" id="kpiNetWorth">¥0</div>
+          <div class="text-xs mt-1.5 flex items-center space-x-1.5">
+            <span id="momNetBadge" class="px-1.5 py-0.5 rounded bg-emerald-500/10 text-emerald-500 font-medium">+0.0%</span>
+            <span class="text-slate-400">较上期</span>
+          </div>
+        </div>
+
+        <div class="bg-white dark:bg-carddark p-4 rounded-2xl shadow-sm border border-slate-200/60 dark:border-slate-700/60">
+          <div class="text-xs text-slate-500 dark:text-slate-400">总资产 (CNY)</div>
+          <div class="text-xl sm:text-2xl font-bold tracking-tight mt-1 text-indigo-400 sensitive" id="kpiTotalAssets">¥0</div>
+          <div class="text-xs text-slate-400 mt-1.5 sensitive" id="kpiLiquidAssets">流动资产: ¥0</div>
+        </div>
+
+        <div class="bg-white dark:bg-carddark p-4 rounded-2xl shadow-sm border border-slate-200/60 dark:border-slate-700/60">
+          <div class="text-xs text-slate-500 dark:text-slate-400">总负债 (房贷+信用卡)</div>
+          <div class="text-xl sm:text-2xl font-bold tracking-tight mt-1 text-rose-400 sensitive" id="kpiTotalDebt">¥0</div>
+          <div class="text-xs text-slate-400 mt-1.5" id="kpiDebtRatio">资产负债率: 0.0%</div>
+        </div>
+
+        <div class="bg-white dark:bg-carddark p-4 rounded-2xl shadow-sm border border-slate-200/60 dark:border-slate-700/60">
+          <div class="text-xs text-slate-500 dark:text-slate-400">净流动现金 (还完信用卡)</div>
+          <div class="text-xl sm:text-2xl font-bold tracking-tight mt-1 text-emerald-400 sensitive" id="kpiNetCash">¥0</div>
+          <div class="text-xs text-slate-400 mt-1.5 sensitive" id="kpiGoldWeight">积存金: 0g (¥0/g)</div>
+        </div>
+      </div>
+
+      <!-- 中部图表区 -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+        
+        <!-- 左侧：资产与负债走势图 -->
+        <div class="lg:col-span-7 bg-white dark:bg-carddark p-4 rounded-2xl shadow-sm border border-slate-200/60 dark:border-slate-700/60 flex flex-col justify-between">
+          <div>
+            <div class="flex items-center justify-between mb-2">
+              <h2 class="text-sm font-semibold">资产负债变化趋势 (CNY)</h2>
+              <span class="text-[11px] text-slate-400">点击节点看备注</span>
+            </div>
+            <div id="seriesTabs" class="flex items-center space-x-1.5 overflow-x-auto no-scrollbar pb-2 mb-2"></div>
+          </div>
+          <div class="h-60 relative">
+            <canvas id="trendChart"></canvas>
+          </div>
+          <div class="mt-3 p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/80 text-xs text-slate-600 dark:text-slate-300 border border-slate-200/50 dark:border-slate-700/50">
+            📝 <span id="selectedNote">点击右上角「+ 月度更新」录入你的第一笔资产负债数据。</span>
+          </div>
+        </div>
+
+        <!-- 右侧：结构分布环形图 -->
+        <div class="lg:col-span-5 bg-white dark:bg-carddark p-4 rounded-2xl shadow-sm border border-slate-200/60 dark:border-slate-700/60 flex flex-col justify-between">
+          <div class="flex items-center justify-between mb-2">
+            <h2 class="text-sm font-semibold">最新资产结构</h2>
+            <div class="bg-slate-100 dark:bg-slate-800 p-0.5 rounded-lg flex text-[11px]">
+              <button onclick="setPieMode('category')" id="pie-category" class="px-2 py-0.5 rounded-md bg-indigo-600 text-white font-medium">按类别</button>
+              <button onclick="setPieMode('currency')" id="pie-currency" class="px-2 py-0.5 rounded-md text-slate-500 dark:text-slate-400">按币种</button>
+            </div>
+          </div>
+          <div class="h-44 relative flex items-center justify-center my-1">
+            <canvas id="pieChart"></canvas>
+          </div>
+          <div id="structureList" class="mt-2 space-y-1.5 text-xs"></div>
+        </div>
+      </div>
+
+      <!-- 最新一期账户明细展示卡片 -->
+      <div class="bg-white dark:bg-carddark p-4 rounded-2xl shadow-sm border border-slate-200/60 dark:border-slate-700/60">
+        <div class="flex items-center justify-between mb-3">
+          <h3 class="text-sm font-semibold">最新盘点账户明细</h3>
+          <span class="text-[11px] text-slate-400">已自动按设定汇率折算为人民币</span>
+        </div>
+        <div id="latestDetailsGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5 text-xs"></div>
+      </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- 页面 2：近一年消耗情况 & 现有资产可消耗年限测算 (Financial Runway)       -->
+    <!-- ===================================================================== -->
+    <div id="page-runway" class="space-y-4 hidden">
+      
+      <!-- 顶部测算结论卡片 -->
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+        <div class="bg-gradient-to-br from-indigo-600 to-indigo-800 text-white p-5 rounded-2xl shadow-md">
+          <div class="text-xs text-indigo-200 flex items-center justify-between">
+            <span>流动资产可消耗年限 (不含房/保单/养老金)</span>
+            <span>💧</span>
+          </div>
+          <div class="text-3xl font-extrabold mt-2 tracking-tight" id="runwayLiquidYears">0.0 年</div>
+          <p class="text-[11px] text-indigo-100/90 mt-2 leading-relaxed" id="runwayLiquidDesc">
+            基于当前高流动性资产（活期+理财+基金+股票+黄金-信用卡）与推演年支出测算。
+          </p>
+        </div>
+
+        <div class="bg-white dark:bg-carddark p-5 rounded-2xl shadow-sm border border-slate-200/60 dark:border-slate-700/60">
+          <div class="text-xs text-slate-500 dark:text-slate-400 flex items-center justify-between">
+            <span>总净资产可消耗年限 (含保单/养老金全部净值)</span>
+            <span>🏛️</span>
+          </div>
+          <div class="text-3xl font-extrabold mt-2 text-emerald-500 tracking-tight" id="runwayNetYears">0.0 年</div>
+          <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-2 leading-relaxed" id="runwayNetDesc">
+            基于整体净资产与预期投资回报率动态推演。
+          </p>
+        </div>
+
+        <div class="bg-white dark:bg-carddark p-5 rounded-2xl shadow-sm border border-slate-200/60 dark:border-slate-700/60">
+          <div class="text-xs text-slate-500 dark:text-slate-400 flex items-center justify-between">
+            <span>近一年历史变化复盘</span>
+            <span id="histSpanBadge" class="text-[10px] px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800">暂无对比期</span>
+          </div>
+          <div class="text-xl font-bold mt-2 sensitive" id="histAnnualDelta">¥0 / 年</div>
+          <div class="text-[11px] text-slate-500 dark:text-slate-400 mt-2 space-y-1" id="histBreakdownText"></div>
+        </div>
+      </div>
+
+      <!-- 交互式滑块推演 + 未来 50 年资产消耗轨迹图 -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+        <div class="lg:col-span-5 bg-white dark:bg-carddark p-4 rounded-2xl shadow-sm border border-slate-200/60 dark:border-slate-700/60 space-y-4">
+          <div class="flex items-center justify-between">
+            <h3 class="text-sm font-semibold">消耗模型参数微调</h3>
+            <button onclick="resetRunwayParamsToHist()" class="text-[11px] text-indigo-400 hover:underline">
+              恢复近一年默认值
+            </button>
+          </div>
+
+          <div class="space-y-3.5 text-xs">
+            <div>
+              <div class="flex justify-between mb-1">
+                <span class="text-slate-500 dark:text-slate-400">年度净消耗 / 生活与月供支出 (CNY)</span>
+                <span class="font-bold text-rose-400 sensitive" id="lblAnnualSpend">¥240,000 / 年</span>
+              </div>
+              <input type="range" id="sldAnnualSpend" min="50000" max="1500000" step="10000" oninput="recalcRunway()"
+                class="w-full accent-indigo-600 cursor-pointer" />
+              <div class="flex justify-between text-[10px] text-slate-400 mt-0.5">
+                <span>5万/年</span>
+                <span id="lblMonthlySpend" class="sensitive">约 ¥20,000 / 月</span>
+                <span>150万/年</span>
+              </div>
+            </div>
+
+            <div>
+              <div class="flex justify-between mb-1">
+                <span class="text-slate-500 dark:text-slate-400">预期年化投资收益率 (%)</span>
+                <span class="font-bold text-emerald-400" id="lblExpectedReturn">3.5%</span>
+              </div>
+              <input type="range" id="sldExpectedReturn" min="-5" max="15" step="0.5" oninput="recalcRunway()"
+                class="w-full accent-indigo-600 cursor-pointer" />
+              <div class="flex justify-between text-[10px] text-slate-400 mt-0.5">
+                <span>-5% (熊市)</span>
+                <span>0% (零收益坐吃)</span>
+                <span>15%</span>
+              </div>
+            </div>
+
+            <div>
+              <div class="flex justify-between mb-1">
+                <span class="text-slate-500 dark:text-slate-400">年度支出通胀率 (%)</span>
+                <span class="font-bold text-amber-400" id="lblInflation">2.0%</span>
+              </div>
+              <input type="range" id="sldInflation" min="0" max="6" step="0.5" oninput="recalcRunway()"
+                class="w-full accent-indigo-600 cursor-pointer" />
+              <div class="flex justify-between text-[10px] text-slate-400 mt-0.5">
+                <span>0% (支出恒定)</span>
+                <span>2% (温和通胀)</span>
+                <span>6%</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/70 text-[11px] text-slate-500 dark:text-slate-400 leading-relaxed">
+            💡 <strong>测算逻辑说明</strong>：录入 2 个及以上月份快照后，系统会自动按过去一年的真实资产变化推算默认年消耗；若年度收益大于年支出（<span class="text-emerald-400">资产 × 收益率 &gt; 年支出</span>），将判定为<strong>“永续正循环（∞ 年）”</strong>。
+          </div>
+        </div>
+
+        <div class="lg:col-span-7 bg-white dark:bg-carddark p-4 rounded-2xl shadow-sm border border-slate-200/60 dark:border-slate-700/60 flex flex-col justify-between">
+          <div class="flex items-center justify-between mb-2">
+            <h3 class="text-sm font-semibold">未来 50 年资产消耗轨迹推演</h3>
+            <span class="text-[11px] text-slate-400">单位：人民币 (CNY)</span>
+          </div>
+          <div class="h-64 relative">
+            <canvas id="runwayChart"></canvas>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 底部数据与安全管理 -->
+    <div class="bg-white dark:bg-carddark p-3.5 rounded-2xl shadow-sm border border-slate-200/60 dark:border-slate-700/60 flex flex-wrap items-center justify-between gap-2 text-xs">
+      <div class="text-slate-500 dark:text-slate-400">
+        🛡️ AES-256 本地加密 · 切出后台 60 秒自动上锁
+      </div>
+      <div class="flex items-center space-x-2">
+        <button onclick="openChangePwdModal()" class="px-3 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 font-medium transition">
+          修改密码
+        </button>
+        <button onclick="exportEncryptedData()" class="px-3 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 font-medium transition">
+          导出加密备份
+        </button>
+        <label class="px-3 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 font-medium cursor-pointer transition">
+          导入备份
+          <input type="file" accept=".json" onchange="importDataInApp(event)" class="hidden" />
+        </label>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 月度更新 / 录入快照弹窗 ==================== -->
+  <div id="entryModal" class="fixed inset-0 bg-black/60 backdrop-blur-sm hidden items-center justify-center p-3 sm:p-4 z-50 overflow-y-auto">
+    <div class="bg-white dark:bg-carddark w-full max-w-2xl rounded-2xl p-4 sm:p-5 shadow-xl border border-slate-200 dark:border-slate-700 space-y-4 my-auto max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between sticky top-0 bg-white dark:bg-carddark pb-2 border-b border-slate-200 dark:border-slate-700 z-10">
+        <div>
+          <h3 class="text-base font-bold">月度资产负债表更新</h3>
+          <p class="text-[11px] text-slate-400" id="modalSubHint">已载入最新一期资产价格与账户，直接修改最新数字即可</p>
+        </div>
+        <button onclick="closeModal()" class="text-slate-400 hover:text-slate-200 text-lg p-1">✕</button>
+      </div>
+
+      <div class="space-y-4 text-xs">
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+          <div>
+            <label class="block text-slate-400 mb-1">盘点日期</label>
+            <input type="date" id="inpDate" class="w-full px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-600 focus:outline-none" />
+          </div>
+          <div class="sm:col-span-2">
+            <label class="block text-slate-400 mb-1">本期复盘备注</label>
+            <input type="text" id="inpNote" placeholder="例如：还房贷本金、美股调仓、企业年金划入..." class="w-full px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-600" />
+          </div>
+        </div>
+
+        <div id="dynamicAssetGroups" class="space-y-3"></div>
+
+        <!-- 黄金（积存金专属：克数 + 总价） -->
+        <div class="p-3 rounded-xl bg-amber-500/5 border border-amber-500/25 space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="font-bold text-amber-400">🪙 黄金 / 银行积存金</span>
+            <span class="text-[11px] text-slate-400" id="modalGoldUnitPrice">折算单价: ¥0/g</span>
+          </div>
+          <div class="grid grid-cols-2 gap-2.5">
+            <div>
+              <label class="block text-slate-400 mb-1">持有总克数 (g)</label>
+              <input type="number" step="any" id="inpGoldGrams" oninput="updateModalGoldPreview()" placeholder="0"
+                class="w-full px-3 py-1.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-600" />
+            </div>
+            <div>
+              <label class="block text-slate-400 mb-1">当前总市值 (CNY ¥)</label>
+              <input type="number" step="any" id="inpGoldValue" oninput="updateModalGoldPreview()" placeholder="0"
+                class="w-full px-3 py-1.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-600" />
+            </div>
+          </div>
+        </div>
+
+        <!-- 负债部分：房贷剩余本金 + 信用卡总账单 -->
+        <div class="p-3 rounded-xl bg-rose-500/5 border border-rose-500/25 space-y-2">
+          <div class="font-bold text-rose-400">💳 负债端 (CNY ¥)</div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <div>
+              <label class="block text-slate-400 mb-1">房贷剩余本金 (CNY ¥)</label>
+              <input type="number" step="any" id="inpMortgage" placeholder="0"
+                class="w-full px-3 py-1.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-600" />
+            </div>
+            <div>
+              <label class="block text-slate-400 mb-1">信用卡未还总账单 (CNY ¥)</label>
+              <input type="number" step="any" id="inpCreditCard" placeholder="0"
+                class="w-full px-3 py-1.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-600" />
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="flex justify-end space-x-2 pt-2 border-t border-slate-200 dark:border-slate-700">
+        <button onclick="closeModal()" class="px-4 py-2 rounded-xl bg-slate-200 dark:bg-slate-700 text-xs font-medium">取消</button>
+        <button onclick="saveSnapshot()" class="px-4 py-2 rounded-xl bg-indigo-600 text-white text-xs font-semibold">加密并保存</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 汇率设置弹窗 ==================== -->
+  <div id="fxModal" class="fixed inset-0 bg-black/60 backdrop-blur-sm hidden items-center justify-center p-4 z-50">
+    <div class="bg-white dark:bg-carddark w-full max-w-sm rounded-2xl p-5 shadow-xl border border-slate-200 dark:border-slate-700 space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-bold">汇率设置 (相对人民币 CNY)</h3>
+        <button onclick="closeFxModal()" class="text-slate-400 hover:text-slate-200">✕</button>
+      </div>
+      <div class="space-y-3 text-xs">
+        <div>
+          <label class="block text-slate-400 mb-1">1 美元 (USD) = ? 人民币 (CNY)</label>
+          <input type="number" step="0.0001" id="fxUsdCny" class="w-full px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-600" />
+        </div>
+        <div>
+          <label class="block text-slate-400 mb-1">1 新加坡元 (SGD) = ? 人民币 (CNY)</label>
+          <input type="number" step="0.0001" id="fxSgdCny" class="w-full px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-600" />
+        </div>
+        <div>
+          <label class="block text-slate-400 mb-1">1 日元 (JPY) = ? 人民币 (CNY)</label>
+          <input type="number" step="0.00001" id="fxJpyCny" class="w-full px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-600" />
+        </div>
+      </div>
+      <div class="flex justify-end space-x-2">
+        <button onclick="closeFxModal()" class="px-3.5 py-2 rounded-xl bg-slate-200 dark:bg-slate-700 text-xs">取消</button>
+        <button onclick="saveFx()" class="px-3.5 py-2 rounded-xl bg-indigo-600 text-white text-xs font-semibold">应用汇率</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 修改密码弹窗 ==================== -->
+  <div id="pwdModal" class="fixed inset-0 bg-black/60 backdrop-blur-sm hidden items-center justify-center p-4 z-50">
+    <div class="bg-white dark:bg-carddark w-full max-w-sm rounded-2xl p-5 shadow-xl border border-slate-200 dark:border-slate-700 space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-bold">修改主密码</h3>
+        <button onclick="closeChangePwdModal()" class="text-slate-400 hover:text-slate-200">✕</button>
+      </div>
+      <div class="space-y-3 text-xs">
+        <div>
+          <label class="block text-slate-400 mb-1">新主密码（至少4位）</label>
+          <input type="password" id="newPwd1" class="w-full px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-600" />
+        </div>
+        <div>
+          <label class="block text-slate-400 mb-1">确认新主密码</label>
+          <input type="password" id="newPwd2" class="w-full px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-600" />
+        </div>
+      </div>
+      <div class="flex justify-end space-x-2">
+        <button onclick="closeChangePwdModal()" class="px-3.5 py-2 rounded-xl bg-slate-200 dark:bg-slate-700 text-xs">取消</button>
+        <button onclick="saveNewPassword()" class="px-3.5 py-2 rounded-xl bg-indigo-600 text-white text-xs font-semibold">重新加密保存</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const VAULT_KEY = 'wuda_bs_runway_vault_v1';
+    let currentPassword = null;
+
+    let fxRates = {
+      CNY: 1,
+      USD: 6.6636,
+      SGD: 5.1451,
+      JPY: 0.0442
+    };
+
+    const CURRENCY_SYMBOLS = { CNY: '¥', USD: '$', SGD: 'S$', JPY: 'JP¥' };
+
+    // 6个动态多币种资产类别（新增养老金） + 黄金独立模块
+    const DYNAMIC_CATEGORIES = [
+      { key: 'cash', label: '活期与货基', icon: '💧', color: '#10b981', placeholder: '如：支付宝余额宝 / 新加坡货基' },
+      { key: 'wealth', label: '稳健理财', icon: '🏦', color: '#14b8a6', placeholder: '如：招行R2理财 / 中行美元理财' },
+      { key: 'fund', label: '基金', icon: '📊', color: '#ec4899', placeholder: '如：国内指数基金 / 新加坡基金' },
+      { key: 'stock', label: '股票', icon: '📈', color: '#6366f1', placeholder: '如：美股账户 / A股' },
+      { key: 'insurance', label: '保险 (现金价值)', icon: '🛡️', color: '#a855f7', placeholder: '如：新加坡美元储蓄险' },
+      { key: 'pension', label: '养老金', icon: '👴', color: '#06b6d4', placeholder: '如：企业年金 / 个人养老金' }
+    ];
+
+    const ALL_ASSET_CATEGORIES = [
+      ...DYNAMIC_CATEGORIES,
+      { key: 'gold', label: '黄金 (积存金)', icon: '🪙', color: '#f59e0b' }
+    ];
+
+    // 全 0 初始模板（保留账户框架与企业年金，金额全部归 0）
+    function createEmptyInitialData() {
+      const today = new Date().toISOString().slice(0, 10);
+      return [
+        {
+          date: today,
+          note: '初始化空白资产负债表，点击右上角「+ 月度更新」录入实际数字。',
+          items: {
+            cash: [
+              { name: '支付宝/大陆活期货基', curr: 'CNY', amount: 0 },
+              { name: '新加坡银行活期与货基', curr: 'SGD', amount: 0 }
+            ],
+            wealth: [
+              { name: '支付宝/大陆银行理财', curr: 'CNY', amount: 0 }
+            ],
+            fund: [
+              { name: '大陆基金', curr: 'CNY', amount: 0 },
+              { name: '新加坡基金', curr: 'SGD', amount: 0 }
+            ],
+            stock: [
+              { name: '美股账户', curr: 'USD', amount: 0 }
+            ],
+            insurance: [
+              { name: '新加坡保单现金价值', curr: 'USD', amount: 0 }
+            ],
+            pension: [
+              { name: '企业年金', curr: 'CNY', amount: 0 }
+            ]
+          },
+          gold: { grams: 0, value: 0 },
+          debt: { mortgage: 0, creditCard: 0 }
+        }
+      ];
+    }
+
+    let snapshots = [];
+    let currentPage = 'balance';
+    let activeTrendSeries = 'net_worth';
+    let pieMode = 'category';
+    let isPrivacy = false;
+
+    let trendChart = null;
+    let pieChart = null;
+    let runwayChart = null;
+    let modalDraftItems = {};
+
+    // ==================== Web Crypto API (AES-256-GCM) ====================
+    function bufToBase64(buf) { return btoa(String.fromCharCode(...new Uint8Array(buf))); }
+    function base64ToBuf(b64) { return Uint8Array.from(atob(b64), c => c.charCodeAt(0)); }
+
+    async function deriveKey(password, salt) {
+      const enc = new TextEncoder();
+      const keyMaterial = await crypto.subtle.importKey('raw', enc.encode(password), 'PBKDF2', false, ['deriveKey']);
+      return crypto.subtle.deriveKey(
+        { name: 'PBKDF2', salt, iterations: 100000, hash: 'SHA-256' },
+        keyMaterial,
+        { name: 'AES-GCM', length: 256 },
+        false,
+        ['encrypt', 'decrypt']
+      );
+    }
+
+    async function encryptPayload(dataObj, password) {
+      const salt = crypto.getRandomValues(new Uint8Array(16));
+      const iv = crypto.getRandomValues(new Uint8Array(12));
+      const key = await deriveKey(password, salt);
+      const ciphertext = await crypto.subtle.encrypt(
+        { name: 'AES-GCM', iv },
+        key,
+        new TextEncoder().encode(JSON.stringify(dataObj))
+      );
+      return JSON.stringify({
+        encrypted: true,
+        v: 2,
+        salt: bufToBase64(salt),
+        iv: bufToBase64(iv),
+        data: bufToBase64(ciphertext)
+      });
+    }
+
+    async function decryptPayload(vaultJsonStr, password) {
+      const parsed = JSON.parse(vaultJsonStr);
+      if (!parsed.encrypted) throw new Error('Invalid vault');
+      const key = await deriveKey(password, base64ToBuf(parsed.salt));
+      const decrypted = await crypto.subtle.decrypt(
+        { name: 'AES-GCM', iv: base64ToBuf(parsed.iv) },
+        key,
+        base64ToBuf(parsed.data)
+      );
+      return JSON.parse(new TextDecoder().decode(decrypted));
+    }
+
+    async function persistVault() {
+      if (!currentPassword) return;
+      const encryptedStr = await encryptPayload({ fxRates, snapshots }, currentPassword);
+      localStorage.setItem(VAULT_KEY, encryptedStr);
+    }
+
+    // ==================== 锁屏与鉴权 ====================
+    function initAuth() {
+      const existing = localStorage.getItem(VAULT_KEY);
+      if (existing) {
+        document.getElementById('unlockView').classList.remove('hidden');
+        document.getElementById('setupView').classList.add('hidden');
+        setTimeout(() => document.getElementById('unlockPwdInput').focus(), 100);
+      } else {
+        document.getElementById('unlockView').classList.add('hidden');
+        document.getElementById('setupView').classList.remove('hidden');
+      }
+    }
+
+    async function handleSetup(e) {
+      e.preventDefault();
+      const p1 = document.getElementById('setupPwd1').value;
+      const p2 = document.getElementById('setupPwd2').value;
+      const errEl = document.getElementById('setupError');
+      if (p1 !== p2) {
+        errEl.innerText = '两次输入的密码不一致';
+        errEl.classList.remove('hidden');
+        return;
+      }
+      errEl.classList.add('hidden');
+      currentPassword = p1;
+      snapshots = createEmptyInitialData();
+      await persistVault();
+      enterApp();
+    }
+
+    async function handleUnlock(e) {
+      e.preventDefault();
+      const pwd = document.getElementById('unlockPwdInput').value;
+      const errEl = document.getElementById('unlockError');
+      try {
+        const decryptedObj = await decryptPayload(localStorage.getItem(VAULT_KEY), pwd);
+        currentPassword = pwd;
+        snapshots = decryptedObj.snapshots || [];
+        if (decryptedObj.fxRates) fxRates = { CNY: 1, ...decryptedObj.fxRates };
+        snapshots.sort((a, b) => a.date.localeCompare(b.date));
+        errEl.classList.add('hidden');
+        document.getElementById('unlockPwdInput').value = '';
+        enterApp();
+      } catch (err) {
+        errEl.classList.remove('hidden');
+      }
+    }
+
+    function enterApp() {
+      document.getElementById('lockScreen').classList.add('hidden');
+      document.getElementById('appContainer').classList.remove('hidden');
+      renderAll();
+    }
+
+    function lockApp() {
+      currentPassword = null;
+      snapshots = [];
+      document.getElementById('appContainer').classList.add('hidden');
+      document.getElementById('lockScreen').classList.remove('hidden');
+      initAuth();
+    }
+
+    let hiddenTimestamp = null;
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) hiddenTimestamp = Date.now();
+      else if (hiddenTimestamp && currentPassword) {
+        if (Date.now() - hiddenTimestamp > 60000) lockApp();
+        hiddenTimestamp = null;
+      }
+    });
+
+    function hardResetVault() {
+      if (confirm('确定清空当前本地数据并重新初始化全 0 看板吗？')) {
+        localStorage.removeItem(VAULT_KEY);
+        currentPassword = null;
+        snapshots = [];
+        initAuth();
+      }
+    }
+
+    function openChangePwdModal() {
+      document.getElementById('newPwd1').value = '';
+      document.getElementById('newPwd2').value = '';
+      document.getElementById('pwdModal').classList.remove('hidden');
+      document.getElementById('pwdModal').classList.add('flex');
+    }
+    function closeChangePwdModal() {
+      document.getElementById('pwdModal').classList.add('hidden');
+      document.getElementById('pwdModal').classList.remove('flex');
+    }
+    async function saveNewPassword() {
+      const p1 = document.getElementById('newPwd1').value;
+      const p2 = document.getElementById('newPwd2').value;
+      if (p1.length < 4) return alert('密码至少需要4位');
+      if (p1 !== p2) return alert('两次输入不一致');
+      currentPassword = p1;
+      await persistVault();
+      closeChangePwdModal();
+      alert('主密码已更新，所有数据已用新密码重新加密！');
+    }
+
+    // ==================== 核心财务计算引擎 (CNY 本位) ====================
+    function toCny(amount, curr) {
+      if (!amount) return 0;
+      const rate = fxRates[curr] || 1;
+      return amount * rate;
+    }
+
+    function formatCny(num) {
+      const sign = num < 0 ? '-' : '';
+      return `${sign}¥${Math.round(Math.abs(num)).toLocaleString('zh-CN')}`;
+    }
+
+    function formatNative(amount, curr) {
+      const sym = CURRENCY_SYMBOLS[curr] || '';
+      return `${sym}${Number(amount).toLocaleString('en-US', { maximumFractionDigits: 2 })}`;
+    }
+
+    function calcSnapshotMetrics(snap) {
+      const catCny = { cash: 0, wealth: 0, fund: 0, stock: 0, insurance: 0, pension: 0, gold: 0 };
+      const currCny = { CNY: 0, USD: 0, SGD: 0, JPY: 0 };
+
+      DYNAMIC_CATEGORIES.forEach(cat => {
+        const list = (snap.items && snap.items[cat.key]) || [];
+        list.forEach(entry => {
+          const val = toCny(entry.amount, entry.curr);
+          catCny[cat.key] += val;
+          currCny[entry.curr] = (currCny[entry.curr] || 0) + val;
+        });
+      });
+
+      const goldVal = Number(snap.gold?.value) || 0;
+      const goldGrams = Number(snap.gold?.grams) || 0;
+      catCny.gold = goldVal;
+      currCny.CNY += goldVal;
+
+      const totalAssets = Object.values(catCny).reduce((a, b) => a + b, 0);
+      // 流动资产（剔除长期保单和养老金，保留活期+理财+基金+股票+黄金）
+      const grossLiquidAssets = totalAssets - catCny.insurance - catCny.pension;
+
+      const mortgage = Number(snap.debt?.mortgage) || 0;
+      const creditCard = Number(snap.debt?.creditCard) || 0;
+      const totalDebt = mortgage + creditCard;
+
+      const netWorth = totalAssets - totalDebt;
+      const netLiquidAssets = grossLiquidAssets - creditCard;
+      const netCashAfterCard = catCny.cash + catCny.wealth - creditCard;
+
+      return {
+        catCny,
+        currCny,
+        totalAssets,
+        grossLiquidAssets,
+        netLiquidAssets,
+        netCashAfterCard,
+        mortgage,
+        creditCard,
+        totalDebt,
+        netWorth,
+        goldGrams,
+        goldValue: goldVal,
+        goldUnitPrice: goldGrams > 0 ? goldVal / goldGrams : 0
+      };
+    }
+
+    // ==================== 页面导航与渲染 ====================
+    function switchPage(page) {
+      currentPage = page;
+      document.getElementById('page-balance').classList.toggle('hidden', page !== 'balance');
+      document.getElementById('page-runway').classList.toggle('hidden', page !== 'runway');
+
+      document.getElementById('nav-balance').className = page === 'balance'
+        ? 'px-3 py-1.5 rounded-lg bg-indigo-600 text-white transition'
+        : 'px-3 py-1.5 rounded-lg text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-white transition';
+
+      document.getElementById('nav-runway').className = page === 'runway'
+        ? 'px-3 py-1.5 rounded-lg bg-indigo-600 text-white transition'
+        : 'px-3 py-1.5 rounded-lg text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-white transition';
+
+      if (page === 'runway') {
+        initRunwayFromHistory();
+      } else {
+        renderBalancePage();
+      }
+    }
+
+    function renderAll() {
+      document.getElementById('fxBadge').innerText = `USD ${fxRates.USD.toFixed(2)} · SGD ${fxRates.SGD.toFixed(2)} · JPY ${fxRates.JPY.toFixed(4)} ✎`;
+      renderBalancePage();
+      if (currentPage === 'runway') initRunwayFromHistory();
+      applyPrivacyState();
+    }
+
+    // ==================== 页面 1：资产负债总览渲染 ====================
+    function renderBalancePage() {
+      if (!snapshots.length) return;
+      const latest = snapshots[snapshots.length - 1];
+      const prev = snapshots.length > 1 ? snapshots[snapshots.length - 2] : latest;
+
+      const mLatest = calcSnapshotMetrics(latest);
+      const mPrev = calcSnapshotMetrics(prev);
+
+      document.getElementById('lastUpdated').innerText = latest.date;
+      document.getElementById('kpiNetWorth').innerText = formatCny(mLatest.netWorth);
+
+      const momDiff = mLatest.netWorth - mPrev.netWorth;
+      const momPct = mPrev.netWorth ? ((momDiff / Math.abs(mPrev.netWorth)) * 100).toFixed(2) : '0.00';
+      const momBadge = document.getElementById('momNetBadge');
+      momBadge.innerText = `${momDiff >= 0 ? '+' : ''}${momPct}%`;
+      momBadge.className = `px-1.5 py-0.5 rounded font-medium ${momDiff >= 0 ? 'bg-emerald-500/10 text-emerald-500' : 'bg-rose-500/10 text-rose-500'}`;
+
+      document.getElementById('kpiTotalAssets').innerText = formatCny(mLatest.totalAssets);
+      document.getElementById('kpiLiquidAssets').innerText = `流动资产: ${formatCny(mLatest.grossLiquidAssets)}`;
+
+      document.getElementById('kpiTotalDebt').innerText = formatCny(mLatest.totalDebt);
+      const debtRatio = mLatest.totalAssets ? ((mLatest.totalDebt / mLatest.totalAssets) * 100).toFixed(1) : '0.0';
+      document.getElementById('kpiDebtRatio').innerText = `资产负债率: ${debtRatio}%`;
+
+      document.getElementById('kpiNetCash').innerText = formatCny(mLatest.netCashAfterCard);
+      document.getElementById('kpiGoldWeight').innerText = `积存金: ${mLatest.goldGrams}g (¥${Math.round(mLatest.goldUnitPrice)}/g)`;
+      document.getElementById('selectedNote').innerText = `${latest.date}：${latest.note || '无备注'}`;
+
+      renderTrendTabs();
+      renderTrendChart();
+      renderPieChart(mLatest);
+      renderLatestDetails(latest);
+      applyPrivacyState();
+    }
+
+    function renderTrendTabs() {
+      const tabs = [
+        { id: 'net_worth', label: '净资产' },
+        { id: 'assets_vs_debt', label: '总资产 vs 总负债' },
+        ...ALL_ASSET_CATEGORIES.map(c => ({ id: c.key, label: c.label }))
+      ];
+      document.getElementById('seriesTabs').innerHTML = tabs.map(t => {
+        const active = activeTrendSeries === t.id;
+        return `<button onclick="selectTrendSeries('${t.id}')" class="whitespace-nowrap px-2.5 py-1 rounded-lg text-xs font-medium transition ${
+          active
+            ? 'bg-indigo-600 text-white shadow-sm'
+            : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700'
+        }">${t.label}</button>`;
+      }).join('');
+    }
+
+    function selectTrendSeries(id) {
+      activeTrendSeries = id;
+      renderBalancePage();
+    }
+
+    function renderTrendChart() {
+      const isDark = document.documentElement.classList.contains('dark');
+      const textColor = isDark ? '#94a3b8' : '#64748b';
+      const gridColor = isDark ? 'rgba(148, 163, 184, 0.1)' : 'rgba(100, 116, 139, 0.1)';
+      const labels = snapshots.map(s => s.date.slice(2));
+      const metricsList = snapshots.map(calcSnapshotMetrics);
+
+      let datasets = [];
+      let scales = {
+        x: { grid: { display: false }, ticks: { color: textColor, font: { size: 11 } } },
+        y: {
+          grid: { color: gridColor },
+          ticks: {
+            color: textColor,
+            font: { size: 11 },
+            callback: (v) => isPrivacy ? '***' : '¥' + (v / 10000).toFixed(0) + '万'
+          }
+        }
+      };
+
+      if (activeTrendSeries === 'net_worth') {
+        datasets = [{
+          label: '净资产 (CNY)',
+          data: metricsList.map(m => m.netWorth),
+          borderColor: '#6366f1',
+          backgroundColor: 'rgba(99, 102, 241, 0.15)',
+          borderWidth: 2.5,
+          pointRadius: 4,
+          fill: true,
+          tension: 0.3
+        }];
+      } else if (activeTrendSeries === 'assets_vs_debt') {
+        datasets = [
+          {
+            label: '总资产',
+            data: metricsList.map(m => m.totalAssets),
+            borderColor: '#10b981',
+            backgroundColor: 'rgba(16, 185, 129, 0.1)',
+            borderWidth: 2.5,
+            pointRadius: 4,
+            fill: false,
+            tension: 0.3
+          },
+          {
+            label: '总负债',
+            data: metricsList.map(m => m.totalDebt),
+            borderColor: '#f43f5e',
+            backgroundColor: 'rgba(244, 63, 94, 0.1)',
+            borderWidth: 2.5,
+            pointRadius: 4,
+            fill: false,
+            tension: 0.3
+          }
+        ];
+      } else if (activeTrendSeries === 'gold') {
+        datasets = [
+          {
+            label: '黄金总市值 (CNY)',
+            data: metricsList.map(m => m.goldValue),
+            borderColor: '#f59e0b',
+            backgroundColor: 'rgba(245, 158, 11, 0.15)',
+            borderWidth: 2.5,
+            pointRadius: 4,
+            fill: true,
+            tension: 0.3,
+            yAxisID: 'y'
+          },
+          {
+            label: '持有克数 (g)',
+            data: metricsList.map(m => m.goldGrams),
+            borderColor: '#38bdf8',
+            borderDash: [4, 4],
+            borderWidth: 2,
+            pointRadius: 3,
+            fill: false,
+            tension: 0.3,
+            yAxisID: 'y1'
+          }
+        ];
+        scales.y1 = {
+          position: 'right',
+          grid: { display: false },
+          ticks: {
+            color: '#38bdf8',
+            font: { size: 10 },
+            callback: (v) => isPrivacy ? '***' : v + 'g'
+          }
+        };
+      } else {
+        const meta = ALL_ASSET_CATEGORIES.find(c => c.key === activeTrendSeries);
+        datasets = [{
+          label: meta.label + ' (CNY)',
+          data: metricsList.map(m => m.catCny[meta.key] || 0),
+          borderColor: meta.color,
+          backgroundColor: meta.color + '26',
+          borderWidth: 2.5,
+          pointRadius: 4,
+          fill: true,
+          tension: 0.3
+        }];
+      }
+
+      const ctx = document.getElementById('trendChart').getContext('2d');
+      if (trendChart) trendChart.destroy();
+      trendChart = new Chart(ctx, {
+        type: 'line',
+        data: { labels, datasets },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          interaction: { mode: 'index', intersect: false },
+          onClick: (e, elements) => {
+            if (elements.length > 0) {
+              const item = snapshots[elements[0].index];
+              document.getElementById('selectedNote').innerText = `${item.date}：${item.note || '无备注'}`;
+            }
+          },
+          plugins: {
+            legend: {
+              display: datasets.length > 1,
+              labels: { color: textColor, boxWidth: 10, font: { size: 11 } }
+            },
+            tooltip: {
+              callbacks: {
+                label: (ctx) => {
+                  if (isPrivacy) return ` ${ctx.dataset.label}: ****`;
+                  if (ctx.dataset.yAxisID === 'y1') return ` ${ctx.dataset.label}: ${ctx.raw} g`;
+                  return ` ${ctx.dataset.label}: ${formatCny(ctx.raw)}`;
+                }
+              }
+            }
+          },
+          scales
+        }
+      });
+    }
+
+    function setPieMode(mode) {
+      pieMode = mode;
+      document.getElementById('pie-category').className = mode === 'category'
+        ? 'px-2 py-0.5 rounded-md bg-indigo-600 text-white font-medium'
+        : 'px-2 py-0.5 rounded-md text-slate-500 dark:text-slate-400';
+      document.getElementById('pie-currency').className = mode === 'currency'
+        ? 'px-2 py-0.5 rounded-md bg-indigo-600 text-white font-medium'
+        : 'px-2 py-0.5 rounded-md text-slate-500 dark:text-slate-400';
+      renderBalancePage();
+    }
+
+    function renderPieChart(mLatest) {
+      let slices = [];
+      if (pieMode === 'category') {
+        slices = ALL_ASSET_CATEGORIES.map(c => ({
+          key: c.key,
+          label: c.label,
+          value: mLatest.catCny[c.key] || 0,
+          color: c.color,
+          clickable: true
+        }));
+      } else {
+        const currMeta = [
+          { key: 'CNY', label: '人民币 (CNY)', color: '#ef4444' },
+          { key: 'USD', label: '美元 (USD)', color: '#6366f1' },
+          { key: 'SGD', label: '新加坡币 (SGD)', color: '#10b981' },
+          { key: 'JPY', label: '日元 (JPY)', color: '#f59e0b' }
+        ];
+        slices = currMeta.map(c => ({
+          key: c.key,
+          label: c.label,
+          value: mLatest.currCny[c.key] || 0,
+          color: c.color,
+          clickable: false
+        }));
+      }
+
+      const total = slices.reduce((a, b) => a + b.value, 0);
+      const hasData = total > 0;
+      const ctx = document.getElementById('pieChart').getContext('2d');
+      if (pieChart) pieChart.destroy();
+      pieChart = new Chart(ctx, {
+        type: 'doughnut',
+        data: {
+          labels: hasData ? slices.map(s => s.label) : ['暂无资产数据'],
+          datasets: [{
+            data: hasData ? slices.map(s => s.value) : [1],
+            backgroundColor: hasData ? slices.map(s => s.color) : ['rgba(148, 163, 184, 0.2)'],
+            borderWidth: 0,
+            hoverOffset: hasData ? 4 : 0
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          cutout: '65%',
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              enabled: hasData,
+              callbacks: {
+                label: (ctx) => {
+                  const pct = total ? ((ctx.raw / total) * 100).toFixed(1) : 0;
+                  return isPrivacy ? ` ${ctx.label}: ${pct}%` : ` ${ctx.label}: ${formatCny(ctx.raw)} (${pct}%)`;
+                }
+              }
+            }
+          }
+        }
+      });
+
+      document.getElementById('structureList').innerHTML = slices.map(s => {
+        const pct = total ? ((s.value / total) * 100).toFixed(1) : '0.0';
+        const clickAttr = s.clickable ? `onclick="selectTrendSeries('${s.key}')"` : '';
+        return `
+          <div ${clickAttr} class="flex items-center justify-between py-0.5 px-1.5 rounded-lg ${s.clickable ? 'hover:bg-slate-100 dark:hover:bg-slate-800/70 cursor-pointer' : ''}">
+            <div class="flex items-center space-x-1.5 truncate">
+              <span class="w-2.5 h-2.5 rounded-full flex-shrink-0" style="background:${s.color}"></span>
+              <span class="truncate">${s.label}</span>
+            </div>
+            <div class="flex items-center space-x-2 flex-shrink-0">
+              <span class="text-slate-400 sensitive text-[11px]">${formatCny(s.value)}</span>
+              <span class="font-semibold w-11 text-right">${pct}%</span>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderLatestDetails(latest) {
+      const container = document.getElementById('latestDetailsGrid');
+      let html = '';
+
+      DYNAMIC_CATEGORIES.forEach(cat => {
+        const list = (latest.items && latest.items[cat.key]) || [];
+        if (!list.length) return;
+        const rows = list.map(item => {
+          const cnyVal = toCny(item.amount, item.curr);
+          const nativeTag = item.curr !== 'CNY' ? `<span class="text-slate-400 ml-1">(${formatNative(item.amount, item.curr)})</span>` : '';
+          return `
+            <div class="flex justify-between items-center text-[11px] py-0.5">
+              <span class="text-slate-500 dark:text-slate-400 truncate pr-2">${item.name || '未命名'}</span>
+              <span class="font-medium sensitive flex-shrink-0">${formatCny(cnyVal)}${nativeTag}</span>
+            </div>
+          `;
+        }).join('');
+
+        html += `
+          <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200/50 dark:border-slate-700/50">
+            <div class="font-semibold mb-1.5 flex items-center space-x-1" style="color:${cat.color}">
+              <span>${cat.icon}</span><span>${cat.label}</span>
+            </div>
+            <div class="divide-y divide-slate-200/40 dark:divide-slate-700/40">${rows}</div>
+          </div>
+        `;
+      });
+
+      const g = latest.gold || { grams: 0, value: 0 };
+      const d = latest.debt || { mortgage: 0, creditCard: 0 };
+      html += `
+        <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200/50 dark:border-slate-700/50">
+          <div class="font-semibold mb-1.5 text-amber-400">🪙 黄金 & 💳 负债</div>
+          <div class="divide-y divide-slate-200/40 dark:divide-slate-700/40 text-[11px]">
+            <div class="flex justify-between py-0.5">
+              <span class="text-slate-400">积存金 (${g.grams || 0}g)</span>
+              <span class="font-medium sensitive">${formatCny(g.value || 0)}</span>
+            </div>
+            <div class="flex justify-between py-0.5">
+              <span class="text-slate-400">房贷剩余本金</span>
+              <span class="font-medium text-rose-400 sensitive">-${formatCny(d.mortgage || 0)}</span>
+            </div>
+            <div class="flex justify-between py-0.5">
+              <span class="text-slate-400">信用卡未还总账单</span>
+              <span class="font-medium text-rose-400 sensitive">-${formatCny(d.creditCard || 0)}</span>
+            </div>
+          </div>
+        </div>
+      `;
+
+      container.innerHTML = html;
+    }
+
+    // ==================== 页面 2：近一年消耗与可消耗年限测算 ====================
+    function initRunwayFromHistory() {
+      if (!snapshots.length) return;
+      const latest = snapshots[snapshots.length - 1];
+      const mLatest = calcSnapshotMetrics(latest);
+
+      if (snapshots.length < 2) {
+        document.getElementById('histSpanBadge').innerText = '仅1期记录';
+        document.getElementById('histAnnualDelta').innerText = '¥0 / 年';
+        document.getElementById('histBreakdownText').innerHTML = `
+          <div>• 录入第 2 个月快照后自动计算历史年化变化</div>
+          <div>• 当前可先拖动下方滑块模拟消费与收益</div>
+        `;
+        document.getElementById('sldAnnualSpend').value = 240000;
+        document.getElementById('sldExpectedReturn').value = 3.5;
+        document.getElementById('sldInflation').value = 2.0;
+        recalcRunway();
+        return;
+      }
+
+      const latestTime = new Date(latest.date).getTime();
+      const oneYearMs = 365.25 * 24 * 3600 * 1000;
+      let baseSnap = snapshots[0];
+      for (let i = snapshots.length - 2; i >= 0; i--) {
+        const diff = latestTime - new Date(snapshots[i].date).getTime();
+        baseSnap = snapshots[i];
+        if (diff >= oneYearMs * 0.85) break;
+      }
+
+      const mBase = calcSnapshotMetrics(baseSnap);
+      const daysDiff = Math.max(30, (latestTime - new Date(baseSnap.date).getTime()) / (24 * 3600 * 1000));
+      const yearsSpan = daysDiff / 365.25;
+
+      const annualizedNetChange = (mLatest.netWorth - mBase.netWorth) / yearsSpan;
+      const annualizedLiquidChange = (mLatest.netLiquidAssets - mBase.netLiquidAssets) / yearsSpan;
+
+      document.getElementById('histSpanBadge').innerText = `${baseSnap.date} ~ ${latest.date}`;
+      const deltaEl = document.getElementById('histAnnualDelta');
+      deltaEl.innerText = `${annualizedNetChange >= 0 ? '+' : ''}${formatCny(annualizedNetChange)} / 年`;
+      deltaEl.className = `text-xl font-bold mt-2 sensitive ${annualizedNetChange >= 0 ? 'text-emerald-500' : 'text-rose-400'}`;
+
+      const mortgagePaid = Math.max(0, (mBase.mortgage - mLatest.mortgage) / yearsSpan);
+      document.getElementById('histBreakdownText').innerHTML = `
+        <div>• 流动资产年化变动：<span class="font-semibold sensitive ${annualizedLiquidChange >= 0 ? 'text-emerald-400' : 'text-rose-400'}">${annualizedLiquidChange >= 0 ? '+' : ''}${formatCny(annualizedLiquidChange)}</span></div>
+        <div>• 年化偿还房贷本金：<span class="font-semibold sensitive">${formatCny(mortgagePaid)}</span></div>
+      `;
+
+      const inferredSpend = annualizedLiquidChange < -20000
+        ? Math.min(1500000, Math.round(Math.abs(annualizedLiquidChange) / 10000) * 10000)
+        : 240000;
+
+      let inferredReturn = 3.5;
+      if (mBase.totalAssets > 0 && annualizedNetChange > 0) {
+        const rawYield = (annualizedNetChange / mBase.totalAssets) * 100;
+        inferredReturn = Math.max(0, Math.min(12, Math.round(rawYield * 2) / 2));
+      }
+
+      document.getElementById('sldAnnualSpend').value = inferredSpend;
+      document.getElementById('sldExpectedReturn').value = inferredReturn;
+      document.getElementById('sldInflation').value = 2.0;
+
+      recalcRunway();
+    }
+
+    function resetRunwayParamsToHist() {
+      initRunwayFromHistory();
+    }
+
+    function simulateRunwayYears(initialCapital, annualSpend, ratePct, inflationPct, maxYears = 50) {
+      let balance = initialCapital;
+      let spend = annualSpend;
+      const r = ratePct / 100;
+      const inf = inflationPct / 100;
+      const trajectory = [Math.max(0, balance)];
+      let exactYears = null;
+
+      if (initialCapital <= 0) {
+        return { years: 0, infinite: false, trajectory: Array(maxYears + 1).fill(0) };
+      }
+
+      for (let y = 1; y <= maxYears; y++) {
+        const startBal = balance;
+        balance = balance * (1 + r) - spend;
+        if (balance <= 0 && exactYears === null) {
+          const fraction = startBal / (spend - startBal * r);
+          exactYears = Math.max(0, (y - 1) + (isFinite(fraction) ? Math.min(1, Math.max(0, fraction)) : 0));
+          balance = 0;
+        }
+        trajectory.push(Math.max(0, balance));
+        spend = spend * (1 + inf);
+      }
+
+      const infinite = exactYears === null && balance >= initialCapital * 0.8;
+      return { years: exactYears, infinite, trajectory };
+    }
+
+    function recalcRunway() {
+      if (!snapshots.length) return;
+      const latest = snapshots[snapshots.length - 1];
+      const mLatest = calcSnapshotMetrics(latest);
+
+      const annualSpend = Number(document.getElementById('sldAnnualSpend').value);
+      const returnPct = Number(document.getElementById('sldExpectedReturn').value);
+      const inflationPct = Number(document.getElementById('sldInflation').value);
+
+      document.getElementById('lblAnnualSpend').innerText = `${formatCny(annualSpend)} / 年`;
+      document.getElementById('lblMonthlySpend').innerText = `约 ${formatCny(annualSpend / 12)} / 月`;
+      document.getElementById('lblExpectedReturn').innerText = `${returnPct.toFixed(1)}%`;
+      document.getElementById('lblInflation').innerText = `${inflationPct.toFixed(1)}%`;
+
+      const simLiquid = simulateRunwayYears(mLatest.netLiquidAssets, annualSpend, returnPct, inflationPct, 50);
+      const simNet = simulateRunwayYears(mLatest.netWorth, annualSpend, returnPct, inflationPct, 50);
+
+      const liqEl = document.getElementById('runwayLiquidYears');
+      if (simLiquid.infinite) {
+        liqEl.innerText = '∞ 永续覆盖';
+        document.getElementById('runwayLiquidDesc').innerText = `当前流动资产 ${formatCny(mLatest.netLiquidAssets)}，在 ${returnPct}% 年化收益下足以永续覆盖每年 ${formatCny(annualSpend)} 支出。`;
+      } else if (simLiquid.years === null) {
+        liqEl.innerText = '大于 50 年';
+        document.getElementById('runwayLiquidDesc').innerText = `50 年后流动资产仍剩 ${formatCny(simLiquid.trajectory[50])}，抗消耗能力极强。`;
+      } else {
+        liqEl.innerText = `约 ${simLiquid.years.toFixed(1)} 年`;
+        document.getElementById('runwayLiquidDesc').innerText = `扣完信用卡后净流动资产 ${formatCny(mLatest.netLiquidAssets)}，按当前参数将在约 ${simLiquid.years.toFixed(1)} 年后耗尽。`;
+      }
+
+      const netEl = document.getElementById('runwayNetYears');
+      if (simNet.infinite) {
+        netEl.innerText = '∞ 永续覆盖';
+        document.getElementById('runwayNetDesc').innerText = `总净资产 ${formatCny(mLatest.netWorth)}（含保单与养老金）已实现收益覆盖消耗。`;
+      } else if (simNet.years === null) {
+        netEl.innerText = '大于 50 年';
+        document.getElementById('runwayNetDesc').innerText = `总净资产规模庞大，50 年内不会耗尽。`;
+      } else {
+        netEl.innerText = `约 ${simNet.years.toFixed(1)} 年`;
+        document.getElementById('runwayNetDesc').innerText = `若动用全部净资产（${formatCny(mLatest.netWorth)}），共可支撑约 ${simNet.years.toFixed(1)} 年。`;
+      }
+
+      renderRunwayChart(simLiquid.trajectory, simNet.trajectory);
+      applyPrivacyState();
+    }
+
+    function renderRunwayChart(liquidTraj, netTraj) {
+      const isDark = document.documentElement.classList.contains('dark');
+      const textColor = isDark ? '#94a3b8' : '#64748b';
+      const gridColor = isDark ? 'rgba(148, 163, 184, 0.1)' : 'rgba(100, 116, 139, 0.1)';
+      const yearLabels = Array.from({ length: 51 }, (_, i) => i === 0 ? '现在' : `${i}年后`);
+
+      const ctx = document.getElementById('runwayChart').getContext('2d');
+      if (runwayChart) runwayChart.destroy();
+      runwayChart = new Chart(ctx, {
+        type: 'line',
+        data: {
+          labels: yearLabels,
+          datasets: [
+            {
+              label: '流动资产余额',
+              data: liquidTraj,
+              borderColor: '#6366f1',
+              backgroundColor: 'rgba(99, 102, 241, 0.15)',
+              borderWidth: 2.5,
+              pointRadius: 0,
+              pointHoverRadius: 4,
+              fill: true,
+              tension: 0.25
+            },
+            {
+              label: '总净资产余额',
+              data: netTraj,
+              borderColor: '#10b981',
+              borderDash: [5, 4],
+              borderWidth: 2,
+              pointRadius: 0,
+              pointHoverRadius: 4,
+              fill: false,
+              tension: 0.25
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          interaction: { mode: 'index', intersect: false },
+          plugins: {
+            legend: { labels: { color: textColor, boxWidth: 12, font: { size: 11 } } },
+            tooltip: {
+              callbacks: {
+                label: (ctx) => isPrivacy ? ` ${ctx.dataset.label}: ****` : ` ${ctx.dataset.label}: ${formatCny(ctx.raw)}`
+              }
+            }
+          },
+          scales: {
+            x: {
+              grid: { display: false },
+              ticks: { color: textColor, font: { size: 10 }, maxTicksLimit: 11 }
+            },
+            y: {
+              grid: { color: gridColor },
+              ticks: {
+                color: textColor,
+                font: { size: 11 },
+                callback: (v) => isPrivacy ? '***' : '¥' + (v / 10000).toFixed(0) + '万'
+              }
+            }
+          }
+        }
+      });
+    }
+
+    // ==================== 动态录入表单逻辑 ====================
+    function openModal() {
+      const latest = snapshots[snapshots.length - 1] || { items: {}, gold: {}, debt: {} };
+      const todayStr = new Date().toISOString().slice(0, 10);
+      document.getElementById('inpDate').value = todayStr;
+      // 若最新记录就是今天，自动把今天的备注也带出来方便微调；否则清空备注写新复盘
+      document.getElementById('inpNote').value = (latest.date === todayStr && latest.note) ? latest.note : '';
+      document.getElementById('modalSubHint').innerText = `已载入最新一期 (${latest.date || todayStr}) 的资产价格，直接修改最新数字即可`;
+
+      modalDraftItems = {};
+      DYNAMIC_CATEGORIES.forEach(cat => {
+        const existingList = (latest.items && latest.items[cat.key]) || [];
+        modalDraftItems[cat.key] = existingList.length
+          ? JSON.parse(JSON.stringify(existingList))
+          : [{ name: cat.key === 'pension' ? '企业年金' : '', curr: 'CNY', amount: 0 }];
+      });
+
+      document.getElementById('inpGoldGrams').value = latest.gold?.grams ?? 0;
+      document.getElementById('inpGoldValue').value = latest.gold?.value ?? 0;
+      updateModalGoldPreview();
+
+      document.getElementById('inpMortgage').value = latest.debt?.mortgage ?? 0;
+      document.getElementById('inpCreditCard').value = latest.debt?.creditCard ?? 0;
+
+      renderDynamicModalGroups();
+      document.getElementById('entryModal').classList.remove('hidden');
+      document.getElementById('entryModal').classList.add('flex');
+    }
+
+    function closeModal() {
+      document.getElementById('entryModal').classList.add('hidden');
+      document.getElementById('entryModal').classList.remove('flex');
+    }
+
+    function renderDynamicModalGroups() {
+      const container = document.getElementById('dynamicAssetGroups');
+      container.innerHTML = DYNAMIC_CATEGORIES.map(cat => {
+        const list = modalDraftItems[cat.key] || [];
+        const rowsHtml = list.map((item, idx) => `
+          <div class="flex items-center space-x-1.5">
+            <input type="text" value="${item.name || ''}" placeholder="${cat.placeholder}"
+              onchange="updateDraftField('${cat.key}', ${idx}, 'name', this.value)"
+              class="flex-1 min-w-0 px-2.5 py-1.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-600" />
+            <select onchange="updateDraftField('${cat.key}', ${idx}, 'curr', this.value)"
+              class="px-2 py-1.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-600 font-semibold">
+              <option value="CNY" ${item.curr === 'CNY' ? 'selected' : ''}>CNY ¥</option>
+              <option value="USD" ${item.curr === 'USD' ? 'selected' : ''}>USD $</option>
+              <option value="SGD" ${item.curr === 'SGD' ? 'selected' : ''}>SGD S$</option>
+              <option value="JPY" ${item.curr === 'JPY' ? 'selected' : ''}>JPY ¥</option>
+            </select>
+            <input type="number" step="any" value="${item.amount ?? 0}" placeholder="0"
+              onchange="updateDraftField('${cat.key}', ${idx}, 'amount', Number(this.value))"
+              class="w-28 px-2.5 py-1.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-600 text-right" />
+            <button type="button" onclick="removeDraftRow('${cat.key}', ${idx})" class="p-1 text-slate-400 hover:text-rose-400">✕</button>
+          </div>
+        `).join('');
+
+        return `
+          <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200/60 dark:border-slate-700/60 space-y-2">
+            <div class="flex items-center justify-between">
+              <span class="font-bold" style="color:${cat.color}">${cat.icon} ${cat.label}</span>
+              <button type="button" onclick="addDraftRow('${cat.key}')" class="text-[11px] px-2 py-0.5 rounded bg-indigo-500/15 text-indigo-400 hover:bg-indigo-500/25 font-medium">
+                + 添加一项
+              </button>
+            </div>
+            <div class="space-y-1.5">${rowsHtml}</div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function updateDraftField(catKey, idx, field, val) {
+      if (modalDraftItems[catKey] && modalDraftItems[catKey][idx]) {
+        modalDraftItems[catKey][idx][field] = val;
+      }
+    }
+
+    function addDraftRow(catKey) {
+      modalDraftItems[catKey].push({ name: '', curr: 'CNY', amount: 0 });
+      renderDynamicModalGroups();
+    }
+
+    function removeDraftRow(catKey, idx) {
+      modalDraftItems[catKey].splice(idx, 1);
+      renderDynamicModalGroups();
+    }
+
+    function updateModalGoldPreview() {
+      const g = Number(document.getElementById('inpGoldGrams').value) || 0;
+      const v = Number(document.getElementById('inpGoldValue').value) || 0;
+      const unit = g > 0 ? Math.round(v / g) : 0;
+      document.getElementById('modalGoldUnitPrice').innerText = `折算单价: ¥${unit}/g`;
+    }
+
+    async function saveSnapshot() {
+      const date = document.getElementById('inpDate').value;
+      if (!date) return alert('请选择盘点日期');
+
+      const cleanedItems = {};
+      DYNAMIC_CATEGORIES.forEach(cat => {
+        cleanedItems[cat.key] = (modalDraftItems[cat.key] || [])
+          .filter(row => Number(row.amount) > 0 || (row.name && row.name.trim() !== ''))
+          .map(row => ({
+            name: row.name.trim() || cat.label,
+            curr: row.curr || 'CNY',
+            amount: Number(row.amount) || 0
+          }));
+      });
+
+      const newEntry = {
+        date,
+        note: document.getElementById('inpNote').value.trim(),
+        items: cleanedItems,
+        gold: {
+          grams: Number(document.getElementById('inpGoldGrams').value) || 0,
+          value: Number(document.getElementById('inpGoldValue').value) || 0
+        },
+        debt: {
+          mortgage: Number(document.getElementById('inpMortgage').value) || 0,
+          creditCard: Number(document.getElementById('inpCreditCard').value) || 0
+        }
+      };
+
+      const idx = snapshots.findIndex(s => s.date === date);
+      if (idx >= 0) snapshots[idx] = newEntry;
+      else snapshots.push(newEntry);
+
+      snapshots.sort((a, b) => a.date.localeCompare(b.date));
+      await persistVault();
+      closeModal();
+      renderAll();
+    }
+
+    // ==================== 汇率、隐私、主题与备份 ====================
+    function openFxModal() {
+      document.getElementById('fxUsdCny').value = fxRates.USD;
+      document.getElementById('fxSgdCny').value = fxRates.SGD;
+      document.getElementById('fxJpyCny').value = fxRates.JPY;
+      document.getElementById('fxModal').classList.remove('hidden');
+      document.getElementById('fxModal').classList.add('flex');
+    }
+    function closeFxModal() {
+      document.getElementById('fxModal').classList.add('hidden');
+      document.getElementById('fxModal').classList.remove('flex');
+    }
+    async function saveFx() {
+      const u = Number(document.getElementById('fxUsdCny').value);
+      const s = Number(document.getElementById('fxSgdCny').value);
+      const j = Number(document.getElementById('fxJpyCny').value);
+      if (u > 0 && s > 0 && j > 0) {
+        fxRates = { CNY: 1, USD: u, SGD: s, JPY: j };
+        await persistVault();
+        closeFxModal();
+        renderAll();
+      } else {
+        alert('请输入有效的正数汇率');
+      }
+    }
+
+    function togglePrivacy() {
+      isPrivacy = !isPrivacy;
+      document.getElementById('privacyIcon').innerText = isPrivacy ? '🙈' : '👁️';
+      renderAll();
+    }
+
+    function applyPrivacyState() {
+      document.querySelectorAll('.sensitive').forEach(el => {
+        if (isPrivacy) el.classList.add('privacy-blur');
+        else el.classList.remove('privacy-blur');
+      });
+    }
+
+    function toggleTheme() {
+      document.documentElement.classList.toggle('dark');
+      renderAll();
+    }
+
+    function exportEncryptedData() {
+      const vaultStr = localStorage.getItem(VAULT_KEY);
+      if (!vaultStr) return;
+      const blob = new Blob([vaultStr], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `encrypted-balance-sheet-${new Date().toISOString().slice(0, 10)}.json`;
+      a.click();
+    }
+
+    function importEncryptedFromLock(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (evt) => {
+        try {
+          const parsed = JSON.parse(evt.target.result);
+          if (parsed.encrypted && parsed.data) {
+            localStorage.setItem(VAULT_KEY, evt.target.result);
+            initAuth();
+            alert('加密备份已加载，请输入对应主密码解锁！');
+          } else {
+            alert('无效的加密备份格式');
+          }
+        } catch (err) {
+          alert('文件解析失败');
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    async function importDataInApp(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = async (evt) => {
+        try {
+          const parsed = JSON.parse(evt.target.result);
+          if (parsed.encrypted) {
+            const pwd = prompt('请输入该备份文件的解密密码：');
+            if (!pwd) return;
+            const dec = await decryptPayload(evt.target.result, pwd);
+            snapshots = dec.snapshots || [];
+            if (dec.fxRates) fxRates = { CNY: 1, ...dec.fxRates };
+            await persistVault();
+            renderAll();
+            alert('导入成功！');
+          }
+        } catch (err) {
+          alert('导入失败：密码错误或文件格式不匹配');
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    initAuth();
+  </script>
+</body>
+</html>
