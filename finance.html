@@ -11,6 +11,7 @@
   <link rel="icon" type="image/png" href="./finance.png" />
   <link rel="apple-touch-icon" href="./finance.png" />
   <link rel="apple-touch-icon" sizes="180x180" href="./finance.png" />
+
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
   <script>
@@ -39,6 +40,13 @@
     }
     .no-scrollbar::-webkit-scrollbar { display: none; }
     .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    @keyframes spinOnce {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+    .spin-anim {
+      animation: spinOnce 0.8s linear infinite;
+    }
   </style>
 </head>
 <body class="bg-slate-100 dark:bg-slatebg text-slate-800 dark:text-slate-100 min-h-screen transition-colors duration-200">
@@ -46,8 +54,9 @@
   <!-- ==================== 锁屏 / 设密界面 ==================== -->
   <div id="lockScreen" class="fixed inset-0 z-50 bg-slate-950/95 backdrop-blur-xl flex items-center justify-center p-4">
     <div class="w-full max-w-sm bg-carddark border border-slate-700/80 rounded-3xl p-6 shadow-2xl space-y-5 text-center">
-      <div class="w-14 h-14 mx-auto rounded-2xl bg-indigo-500/15 border border-indigo-500/30 flex items-center justify-center text-2xl">
-        🔐
+      <div class="w-16 h-16 mx-auto rounded-2xl bg-indigo-500/15 border border-indigo-500/30 flex items-center justify-center overflow-hidden shadow-lg">
+        <img src="./logo.png" alt="Logo" onerror="this.style.display='none'; this.nextElementSibling.style.display='block';" class="w-full h-full object-cover" />
+        <span class="text-2xl hidden">🔐</span>
       </div>
 
       <!-- 解锁视图 -->
@@ -113,13 +122,23 @@
             ⏳ 可消耗年限
           </button>
         </div>
-        <button onclick="openFxModal()" id="fxBadge" class="hidden md:inline-block text-[11px] px-2.5 py-1 rounded-full bg-indigo-500/10 text-indigo-400 border border-indigo-500/20 hover:bg-indigo-500/20 transition">
-          汇率设置 ✎
-        </button>
+
+        <!-- 实时汇率展示 + 手动编辑 + 一键联网同步按钮 -->
+        <div class="hidden md:flex items-center space-x-1 bg-indigo-500/10 border border-indigo-500/20 rounded-full px-2.5 py-1 text-[11px] text-indigo-400">
+          <button onclick="openFxModal()" id="fxBadge" class="hover:underline" title="点击手动修改汇率">
+            汇率加载中...
+          </button>
+          <button onclick="fetchLiveRates(true)" id="fxSyncBtn" class="ml-1 hover:text-indigo-200 transition" title="联网同步最新实时汇率">
+            <span id="fxSyncIcon" class="inline-block">🔄</span>
+          </button>
+        </div>
       </div>
 
       <div class="flex items-center space-x-1.5">
-        <button onclick="openFxModal()" class="md:hidden p-2 rounded-xl bg-white dark:bg-carddark shadow-sm border border-slate-200 dark:border-slate-700 text-xs font-semibold text-indigo-400" title="汇率设置">
+        <button onclick="fetchLiveRates(true)" class="md:hidden p-2 rounded-xl bg-white dark:bg-carddark shadow-sm border border-slate-200 dark:border-slate-700 text-xs font-semibold text-indigo-400" title="联网同步实时汇率">
+          <span id="fxSyncIconMobile" class="inline-block">🔄</span>
+        </button>
+        <button onclick="openFxModal()" class="md:hidden p-2 rounded-xl bg-white dark:bg-carddark shadow-sm border border-slate-200 dark:border-slate-700 text-xs font-semibold text-indigo-400" title="手动设置汇率">
           💱
         </button>
         <button onclick="togglePrivacy()" class="p-2 rounded-xl bg-white dark:bg-carddark shadow-sm border border-slate-200 dark:border-slate-700 text-sm active:scale-95 transition" title="数字打码">
@@ -215,7 +234,7 @@
       <div class="bg-white dark:bg-carddark p-4 rounded-2xl shadow-sm border border-slate-200/60 dark:border-slate-700/60">
         <div class="flex items-center justify-between mb-3">
           <h3 class="text-sm font-semibold">最新盘点账户明细</h3>
-          <span class="text-[11px] text-slate-400">已自动按设定汇率折算为人民币</span>
+          <span class="text-[11px] text-slate-400" id="fxUpdateStatusText">已按最新汇率折算为人民币</span>
         </div>
         <div id="latestDetailsGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5 text-xs"></div>
       </div>
@@ -442,9 +461,14 @@
           <input type="number" step="0.00001" id="fxJpyCny" class="w-full px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-600" />
         </div>
       </div>
-      <div class="flex justify-end space-x-2">
-        <button onclick="closeFxModal()" class="px-3.5 py-2 rounded-xl bg-slate-200 dark:bg-slate-700 text-xs">取消</button>
-        <button onclick="saveFx()" class="px-3.5 py-2 rounded-xl bg-indigo-600 text-white text-xs font-semibold">应用汇率</button>
+      <div class="flex items-center justify-between pt-1">
+        <button onclick="fetchLiveRates(true); closeFxModal();" class="text-xs text-indigo-400 hover:underline">
+          🔄 联网获取实时汇率
+        </button>
+        <div class="flex space-x-2">
+          <button onclick="closeFxModal()" class="px-3.5 py-2 rounded-xl bg-slate-200 dark:bg-slate-700 text-xs">取消</button>
+          <button onclick="saveFx()" class="px-3.5 py-2 rounded-xl bg-indigo-600 text-white text-xs font-semibold">保存覆盖</button>
+        </div>
       </div>
     </div>
   </div>
@@ -483,10 +507,10 @@
       SGD: 5.1451,
       JPY: 0.0442
     };
+    let lastFxSyncTime = null;
 
     const CURRENCY_SYMBOLS = { CNY: '¥', USD: '$', SGD: 'S$', JPY: 'JP¥' };
 
-    // 6个动态多币种资产类别（新增养老金） + 黄金独立模块
     const DYNAMIC_CATEGORIES = [
       { key: 'cash', label: '活期与货基', icon: '💧', color: '#10b981', placeholder: '如：支付宝余额宝 / 新加坡货基' },
       { key: 'wealth', label: '稳健理财', icon: '🏦', color: '#14b8a6', placeholder: '如：招行R2理财 / 中行美元理财' },
@@ -501,7 +525,6 @@
       { key: 'gold', label: '黄金 (积存金)', icon: '🪙', color: '#f59e0b' }
     ];
 
-    // 全 0 初始模板（保留账户框架与企业年金，金额全部归 0）
     function createEmptyInitialData() {
       const today = new Date().toISOString().slice(0, 10);
       return [
@@ -546,6 +569,51 @@
     let pieChart = null;
     let runwayChart = null;
     let modalDraftItems = {};
+
+    // ==================== 实时汇率抓取 (免 API Key) ====================
+    async function fetchLiveRates(isManual = false) {
+      const iconDesktop = document.getElementById('fxSyncIcon');
+      const iconMobile = document.getElementById('fxSyncIconMobile');
+      if (iconDesktop) iconDesktop.classList.add('spin-anim');
+      if (iconMobile) iconMobile.classList.add('spin-anim');
+
+      try {
+        // 使用 open.er-api.com 免费公共汇率端点 (以 CNY 为基准反算)
+        const controller = new AbortController();
+        const timeoutId = setTimeout(() => controller.abort(), 6000);
+        const res = await fetch('https://open.er-api.com/v6/latest/CNY', { signal: controller.signal });
+        clearTimeout(timeoutId);
+
+        if (!res.ok) throw new Error('Network error');
+        const data = await res.json();
+
+        if (data && data.result === 'success' && data.rates) {
+          const r = data.rates;
+          if (r.USD && r.SGD && r.JPY) {
+            fxRates = {
+              CNY: 1,
+              USD: Number((1 / r.USD).toFixed(4)),
+              SGD: Number((1 / r.SGD).toFixed(4)),
+              JPY: Number((1 / r.JPY).toFixed(5))
+            };
+            const now = new Date();
+            lastFxSyncTime = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+            await persistVault();
+            renderAll();
+            if (isManual) {
+              document.getElementById('fxUpdateStatusText').innerText = `已同步实时汇率 (${lastFxSyncTime})`;
+            }
+          }
+        }
+      } catch (err) {
+        if (isManual) {
+          alert('实时汇率同步失败（可能当前处于离线状态），已继续使用本地保存的汇率。');
+        }
+      } finally {
+        if (iconDesktop) iconDesktop.classList.remove('spin-anim');
+        if (iconMobile) iconMobile.classList.remove('spin-anim');
+      }
+    }
 
     // ==================== Web Crypto API (AES-256-GCM) ====================
     function bufToBase64(buf) { return btoa(String.fromCharCode(...new Uint8Array(buf))); }
@@ -651,6 +719,8 @@
       document.getElementById('lockScreen').classList.add('hidden');
       document.getElementById('appContainer').classList.remove('hidden');
       renderAll();
+      // 解锁后后台自动同步最新实时汇率
+      fetchLiveRates(false);
     }
 
     function lockApp() {
@@ -736,7 +806,6 @@
       currCny.CNY += goldVal;
 
       const totalAssets = Object.values(catCny).reduce((a, b) => a + b, 0);
-      // 流动资产（剔除长期保单和养老金，保留活期+理财+基金+股票+黄金）
       const grossLiquidAssets = totalAssets - catCny.insurance - catCny.pension;
 
       const mortgage = Number(snap.debt?.mortgage) || 0;
@@ -786,7 +855,11 @@
     }
 
     function renderAll() {
-      document.getElementById('fxBadge').innerText = `USD ${fxRates.USD.toFixed(2)} · SGD ${fxRates.SGD.toFixed(2)} · JPY ${fxRates.JPY.toFixed(4)} ✎`;
+      const syncTag = lastFxSyncTime ? ` · 实时 ${lastFxSyncTime}` : '';
+      document.getElementById('fxBadge').innerText = `USD ${fxRates.USD.toFixed(2)} · SGD ${fxRates.SGD.toFixed(2)} · JPY ${fxRates.JPY.toFixed(4)}${syncTag}`;
+      if (lastFxSyncTime) {
+        document.getElementById('fxUpdateStatusText').innerText = `已按今日实时汇率 (${lastFxSyncTime}) 折算为人民币`;
+      }
       renderBalancePage();
       if (currentPage === 'runway') initRunwayFromHistory();
       applyPrivacyState();
@@ -1341,7 +1414,6 @@
       const latest = snapshots[snapshots.length - 1] || { items: {}, gold: {}, debt: {} };
       const todayStr = new Date().toISOString().slice(0, 10);
       document.getElementById('inpDate').value = todayStr;
-      // 若最新记录就是今天，自动把今天的备注也带出来方便微调；否则清空备注写新复盘
       document.getElementById('inpNote').value = (latest.date === todayStr && latest.note) ? latest.note : '';
       document.getElementById('modalSubHint').innerText = `已载入最新一期 (${latest.date || todayStr}) 的资产价格，直接修改最新数字即可`;
 
@@ -1487,6 +1559,7 @@
       const j = Number(document.getElementById('fxJpyCny').value);
       if (u > 0 && s > 0 && j > 0) {
         fxRates = { CNY: 1, USD: u, SGD: s, JPY: j };
+        lastFxSyncTime = '手动设定';
         await persistVault();
         closeFxModal();
         renderAll();
