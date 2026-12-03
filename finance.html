@@ -5,8 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <meta name="apple-mobile-web-app-title" content="资产负债表" />
-  <title>个人资产负债与财务跑道看板</title>
+  <meta name="apple-mobile-web-app-title" content="家庭资产负债表" />
+  <title>家庭资产负债与财务跑道看板</title>
   <!-- 网页标签图标 & iPad/iPhone 主屏幕 App 图标 -->
   <link rel="icon" type="image/png" href="./finance.png" />
   <link rel="apple-touch-icon" href="./finance.png" />
@@ -62,7 +62,7 @@
       <!-- 解锁视图 -->
       <div id="unlockView" class="space-y-4">
         <div>
-          <h2 class="text-lg font-bold text-white">已锁定 · 个人资产负债表</h2>
+          <h2 class="text-lg font-bold text-white">已锁定 · 家庭资产负债表</h2>
           <p class="text-xs text-slate-400 mt-1">AES-256 本地端到端加密保护</p>
         </div>
         <form onsubmit="handleUnlock(event)" class="space-y-3">
@@ -85,8 +85,8 @@
       <!-- 首次设密视图 -->
       <div id="setupView" class="space-y-4 hidden">
         <div>
-          <h2 class="text-lg font-bold text-white">初始化私密资产库</h2>
-          <p class="text-xs text-slate-400 mt-1">设置主密码，所有账户明细与备份文件均用此密码加密</p>
+          <h2 class="text-lg font-bold text-white">初始化家庭私密资产库</h2>
+          <p class="text-xs text-slate-400 mt-1">设置主密码，两人的所有账户明细与备份均用此密码加密</p>
         </div>
         <form onsubmit="handleSetup(event)" class="space-y-3">
           <input type="password" id="setupPwd1" placeholder="设置主密码（至少4位）" minlength="4" required
@@ -113,32 +113,35 @@
     
     <!-- 顶部导航栏 -->
     <header class="flex flex-wrap items-center justify-between gap-2.5">
-      <div class="flex items-center space-x-2">
-        <div class="bg-white dark:bg-carddark p-1 rounded-xl border border-slate-200 dark:border-slate-700 flex text-xs font-bold shadow-sm">
-          <button onclick="switchPage('balance')" id="nav-balance" class="px-3 py-1.5 rounded-lg bg-indigo-600 text-white transition">
-            📊 资产负债总览
+      <div class="flex items-center space-x-2 overflow-x-auto no-scrollbar">
+        <div class="bg-white dark:bg-carddark p-1 rounded-xl border border-slate-200 dark:border-slate-700 flex text-xs font-bold shadow-sm flex-shrink-0">
+          <button onclick="switchPage('me')" id="nav-me" class="px-2.5 sm:px-3 py-1.5 rounded-lg bg-indigo-600 text-white transition">
+            📊 我的资产
           </button>
-          <button onclick="switchPage('runway')" id="nav-runway" class="px-3 py-1.5 rounded-lg text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-white transition">
-            ⏳ 可消耗年限
+          <button onclick="switchPage('spouse')" id="nav-spouse" class="px-2.5 sm:px-3 py-1.5 rounded-lg text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-white transition">
+            👩 爱人财务
+          </button>
+          <button onclick="switchPage('family')" id="nav-family" class="px-2.5 sm:px-3 py-1.5 rounded-lg text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-white transition">
+            🏠 家庭总资产 & 跑道
           </button>
         </div>
 
-        <!-- 实时汇率与金价展示 + 手动编辑 + 一键联网同步按钮 -->
-        <div class="hidden md:flex items-center space-x-1 bg-indigo-500/10 border border-indigo-500/20 rounded-full px-2.5 py-1 text-[11px] text-indigo-400">
+        <!-- 实时汇率与金价展示 -->
+        <div class="hidden lg:flex items-center space-x-1 bg-indigo-500/10 border border-indigo-500/20 rounded-full px-2.5 py-1 text-[11px] text-indigo-400 flex-shrink-0">
           <button onclick="openFxModal()" id="fxBadge" class="hover:underline" title="点击手动修改汇率与金价">
             行情加载中...
           </button>
-          <button onclick="fetchLiveMarketData(true)" id="fxSyncBtn" class="ml-1 hover:text-indigo-200 transition" title="联网同步最新汇率与工行参考金价">
+          <button onclick="fetchLiveMarketData(true)" class="ml-1 hover:text-indigo-200 transition" title="联网同步最新汇率与参考金价">
             <span id="fxSyncIcon" class="inline-block">🔄</span>
           </button>
         </div>
       </div>
 
       <div class="flex items-center space-x-1.5">
-        <button onclick="fetchLiveMarketData(true)" class="md:hidden p-2 rounded-xl bg-white dark:bg-carddark shadow-sm border border-slate-200 dark:border-slate-700 text-xs font-semibold text-indigo-400" title="联网同步实时汇率与金价">
+        <button onclick="fetchLiveMarketData(true)" class="lg:hidden p-2 rounded-xl bg-white dark:bg-carddark shadow-sm border border-slate-200 dark:border-slate-700 text-xs font-semibold text-indigo-400" title="联网同步实时汇率与金价">
           <span id="fxSyncIconMobile" class="inline-block">🔄</span>
         </button>
-        <button onclick="openFxModal()" class="md:hidden p-2 rounded-xl bg-white dark:bg-carddark shadow-sm border border-slate-200 dark:border-slate-700 text-xs font-semibold text-amber-400" title="手动设置汇率与金价">
+        <button onclick="openFxModal()" class="lg:hidden p-2 rounded-xl bg-white dark:bg-carddark shadow-sm border border-slate-200 dark:border-slate-700 text-xs font-semibold text-amber-400" title="手动设置汇率与金价">
           💱
         </button>
         <button onclick="togglePrivacy()" class="p-2 rounded-xl bg-white dark:bg-carddark shadow-sm border border-slate-200 dark:border-slate-700 text-sm active:scale-95 transition" title="数字打码">
@@ -150,22 +153,22 @@
         <button onclick="toggleTheme()" class="p-2 rounded-xl bg-white dark:bg-carddark shadow-sm border border-slate-200 dark:border-slate-700 text-sm active:scale-95 transition" title="切换主题">
           🌓
         </button>
-        <button onclick="openModal()" class="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold shadow-sm active:scale-95 transition">
-          + 月度更新
+        <button onclick="openModal()" id="headerUpdateBtn" class="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold shadow-sm active:scale-95 transition">
+          + 更新我的
         </button>
       </div>
     </header>
 
     <!-- ===================================================================== -->
-    <!-- 页面 1：资产负债总览 (Balance Sheet)                                   -->
+    <!-- 视图 A：单人资产负债总览 (我的资产 / 爱人财务 共用渲染模板)             -->
     <!-- ===================================================================== -->
-    <div id="page-balance" class="space-y-4">
+    <div id="page-person" class="space-y-4">
       
-      <!-- 顶部 4 张核心财务卡片（统一人民币本位） -->
+      <!-- 顶部 4 张核心财务卡片 -->
       <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
         <div class="bg-white dark:bg-carddark p-4 rounded-2xl shadow-sm border border-slate-200/60 dark:border-slate-700/60">
           <div class="flex items-center justify-between">
-            <span class="text-xs text-slate-500 dark:text-slate-400">净资产 (CNY)</span>
+            <span class="text-xs text-slate-500 dark:text-slate-400" id="personNetLabel">我的净资产 (CNY)</span>
             <span class="text-[10px] text-slate-400" id="lastUpdated">-</span>
           </div>
           <div class="text-xl sm:text-2xl font-bold tracking-tight mt-1 sensitive" id="kpiNetWorth">¥0</div>
@@ -176,7 +179,7 @@
         </div>
 
         <div class="bg-white dark:bg-carddark p-4 rounded-2xl shadow-sm border border-slate-200/60 dark:border-slate-700/60">
-          <div class="text-xs text-slate-500 dark:text-slate-400">总资产 (CNY)</div>
+          <div class="text-xs text-slate-500 dark:text-slate-400" id="personAssetsLabel">我的总资产 (CNY)</div>
           <div class="text-xl sm:text-2xl font-bold tracking-tight mt-1 text-indigo-400 sensitive" id="kpiTotalAssets">¥0</div>
           <div class="text-xs text-slate-400 mt-1.5 sensitive" id="kpiLiquidAssets">流动资产: ¥0</div>
         </div>
@@ -201,7 +204,7 @@
         <div class="lg:col-span-7 bg-white dark:bg-carddark p-4 rounded-2xl shadow-sm border border-slate-200/60 dark:border-slate-700/60 flex flex-col justify-between">
           <div>
             <div class="flex items-center justify-between mb-2">
-              <h2 class="text-sm font-semibold">资产负债变化趋势 (CNY)</h2>
+              <h2 class="text-sm font-semibold" id="personChartTitle">资产负债变化趋势 (CNY)</h2>
               <span class="text-[11px] text-slate-400">点击节点看备注、编辑或删除</span>
             </div>
             <div id="seriesTabs" class="flex items-center space-x-1.5 overflow-x-auto no-scrollbar pb-2 mb-2"></div>
@@ -214,10 +217,10 @@
               📝 <span id="selectedNote">点击图表节点可查看、编辑或删除对应日期的数据。</span>
             </div>
             <div class="flex items-center space-x-1.5 flex-shrink-0">
-              <button onclick="editSelectedSnapshot()" id="editSnapBtn" class="px-2 py-1 rounded-lg bg-indigo-500/15 text-indigo-400 hover:bg-indigo-500/25 text-[11px] font-medium transition">
+              <button onclick="editSelectedSnapshot()" class="px-2 py-1 rounded-lg bg-indigo-500/15 text-indigo-400 hover:bg-indigo-500/25 text-[11px] font-medium transition">
                 ✏️ 编辑此期
               </button>
-              <button onclick="deleteSelectedSnapshot()" id="deleteSnapBtn" class="px-2 py-1 rounded-lg bg-rose-500/10 text-rose-400 hover:bg-rose-500/20 text-[11px] font-medium transition">
+              <button onclick="deleteSelectedSnapshot()" class="px-2 py-1 rounded-lg bg-rose-500/10 text-rose-400 hover:bg-rose-500/20 text-[11px] font-medium transition">
                 🗑️ 删除此期
               </button>
             </div>
@@ -251,109 +254,143 @@
     </div>
 
     <!-- ===================================================================== -->
-    <!-- 页面 2：近一年消耗情况 & 现有资产可消耗年限测算 (Financial Runway)       -->
+    <!-- 视图 B：家庭总资产合并 & 财务跑道 (Family Overview & Runway)             -->
     <!-- ===================================================================== -->
-    <div id="page-runway" class="space-y-4 hidden">
+    <div id="page-family" class="space-y-4 hidden">
       
-      <!-- 顶部测算结论卡片 -->
-      <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
-        <div class="bg-gradient-to-br from-indigo-600 to-indigo-800 text-white p-5 rounded-2xl shadow-md">
-          <div class="text-xs text-indigo-200 flex items-center justify-between">
-            <span>流动资产可消耗年限 (不含房/保单/养老金)</span>
-            <span>💧</span>
+      <!-- 顶部 4 张家庭合并核心指标卡片 -->
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+        <div class="bg-gradient-to-br from-indigo-600 to-indigo-800 text-white p-4 rounded-2xl shadow-md">
+          <div class="flex items-center justify-between">
+            <span class="text-xs text-indigo-200">家庭总净资产 (CNY)</span>
+            <span>🏠</span>
           </div>
-          <div class="text-3xl font-extrabold mt-2 tracking-tight" id="runwayLiquidYears">0.0 年</div>
-          <p class="text-[11px] text-indigo-100/90 mt-2 leading-relaxed" id="runwayLiquidDesc">
-            基于当前高流动性资产（活期+理财+基金+股票+黄金-信用卡）与推演年支出测算。
-          </p>
+          <div class="text-xl sm:text-2xl font-extrabold tracking-tight mt-1 sensitive" id="famNetWorth">¥0</div>
+          <div class="text-[11px] text-indigo-200 mt-1.5 truncate" id="famSyncDates">
+            我: - · 爱人: -
+          </div>
         </div>
 
-        <div class="bg-white dark:bg-carddark p-5 rounded-2xl shadow-sm border border-slate-200/60 dark:border-slate-700/60">
-          <div class="text-xs text-slate-500 dark:text-slate-400 flex items-center justify-between">
-            <span>总净资产可消耗年限 (含保单/养老金全部净值)</span>
-            <span>🏛️</span>
-          </div>
-          <div class="text-3xl font-extrabold mt-2 text-emerald-500 tracking-tight" id="runwayNetYears">0.0 年</div>
-          <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-2 leading-relaxed" id="runwayNetDesc">
-            基于整体净资产与预期投资回报率动态推演。
-          </p>
+        <div class="bg-white dark:bg-carddark p-4 rounded-2xl shadow-sm border border-slate-200/60 dark:border-slate-700/60">
+          <div class="text-xs text-slate-500 dark:text-slate-400">家庭总资产 (CNY)</div>
+          <div class="text-xl sm:text-2xl font-bold tracking-tight mt-1 text-indigo-400 sensitive" id="famTotalAssets">¥0</div>
+          <div class="text-xs text-slate-400 mt-1.5 sensitive" id="famLiquidAssets">家庭流动资产: ¥0</div>
         </div>
 
-        <div class="bg-white dark:bg-carddark p-5 rounded-2xl shadow-sm border border-slate-200/60 dark:border-slate-700/60">
-          <div class="text-xs text-slate-500 dark:text-slate-400 flex items-center justify-between">
-            <span>近一年历史变化复盘</span>
-            <span id="histSpanBadge" class="text-[10px] px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800">暂无对比期</span>
-          </div>
-          <div class="text-xl font-bold mt-2 sensitive" id="histAnnualDelta">¥0 / 年</div>
-          <div class="text-[11px] text-slate-500 dark:text-slate-400 mt-2 space-y-1" id="histBreakdownText"></div>
+        <div class="bg-white dark:bg-carddark p-4 rounded-2xl shadow-sm border border-slate-200/60 dark:border-slate-700/60">
+          <div class="text-xs text-slate-500 dark:text-slate-400">家庭总负债 (房贷+信用卡)</div>
+          <div class="text-xl sm:text-2xl font-bold tracking-tight mt-1 text-rose-400 sensitive" id="famTotalDebt">¥0</div>
+          <div class="text-xs text-slate-400 mt-1.5" id="famDebtRatio">家庭负债率: 0.0%</div>
+        </div>
+
+        <div class="bg-white dark:bg-carddark p-4 rounded-2xl shadow-sm border border-slate-200/60 dark:border-slate-700/60">
+          <div class="text-xs text-slate-500 dark:text-slate-400">家庭净流动现金</div>
+          <div class="text-xl sm:text-2xl font-bold tracking-tight mt-1 text-emerald-400 sensitive" id="famNetCash">¥0</div>
+          <div class="text-xs text-slate-400 mt-1.5" id="famRatioText">我 0% · 爱人 0%</div>
         </div>
       </div>
 
-      <!-- 交互式滑块推演 + 未来 50 年资产消耗轨迹图 -->
+      <!-- 两人贡献占比条 + 家庭分布图 -->
       <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
-        <div class="lg:col-span-5 bg-white dark:bg-carddark p-4 rounded-2xl shadow-sm border border-slate-200/60 dark:border-slate-700/60 space-y-4">
-          <div class="flex items-center justify-between">
-            <h3 class="text-sm font-semibold">消耗模型参数微调</h3>
-            <button onclick="resetRunwayParamsToHist()" class="text-[11px] text-indigo-400 hover:underline">
-              恢复近一年默认值
-            </button>
-          </div>
-
-          <div class="space-y-3.5 text-xs">
-            <div>
-              <div class="flex justify-between mb-1">
-                <span class="text-slate-500 dark:text-slate-400">年度净消耗 / 生活与月供支出 (CNY)</span>
-                <span class="font-bold text-rose-400 sensitive" id="lblAnnualSpend">¥240,000 / 年</span>
-              </div>
-              <input type="range" id="sldAnnualSpend" min="50000" max="1500000" step="10000" oninput="recalcRunway()"
-                class="w-full accent-indigo-600 cursor-pointer" />
-              <div class="flex justify-between text-[10px] text-slate-400 mt-0.5">
-                <span>5万/年</span>
-                <span id="lblMonthlySpend" class="sensitive">约 ¥20,000 / 月</span>
-                <span>150万/年</span>
+        <!-- 左侧：家庭结构与两人占比 -->
+        <div class="lg:col-span-5 bg-white dark:bg-carddark p-4 rounded-2xl shadow-sm border border-slate-200/60 dark:border-slate-700/60 flex flex-col justify-between space-y-3">
+          <div>
+            <div class="flex items-center justify-between mb-2">
+              <h3 class="text-sm font-semibold">家庭资产结构合并</h3>
+              <div class="bg-slate-100 dark:bg-slate-800 p-0.5 rounded-lg flex text-[11px]">
+                <button onclick="setFamPieMode('category')" id="fam-pie-category" class="px-2 py-0.5 rounded-md bg-indigo-600 text-white font-medium">按类别</button>
+                <button onclick="setFamPieMode('currency')" id="fam-pie-currency" class="px-2 py-0.5 rounded-md text-slate-500 dark:text-slate-400">按币种</button>
               </div>
             </div>
 
+            <!-- 两人净资产比例进度条 -->
+            <div class="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 space-y-1.5 text-xs mb-2">
+              <div class="flex justify-between text-[11px]">
+                <span class="text-indigo-400 font-semibold">📊 我：<span class="sensitive" id="famMeNetVal">¥0</span> (<span id="famMePct">0%</span>)</span>
+                <span class="text-pink-400 font-semibold">👩 爱人：<span class="sensitive" id="famSpouseNetVal">¥0</span> (<span id="famSpousePct">0%</span>)</span>
+              </div>
+              <div class="w-full h-2 rounded-full bg-slate-200 dark:bg-slate-700 overflow-hidden flex">
+                <div id="famMeBar" class="bg-indigo-500 h-full transition-all duration-300" style="width: 50%"></div>
+                <div id="famSpouseBar" class="bg-pink-500 h-full transition-all duration-300" style="width: 50%"></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="h-40 relative flex items-center justify-center">
+            <canvas id="famPieChart"></canvas>
+          </div>
+
+          <div id="famStructureList" class="space-y-1 text-xs"></div>
+        </div>
+
+        <!-- 右侧：家庭资产可消耗年限推演模块 -->
+        <div class="lg:col-span-7 bg-white dark:bg-carddark p-4 rounded-2xl shadow-sm border border-slate-200/60 dark:border-slate-700/60 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
             <div>
+              <h3 class="text-sm font-semibold">⏳ 现有资产可消耗年限测算</h3>
+              <p class="text-[11px] text-slate-400">支持按家庭合并或单人视角测算财务跑道</p>
+            </div>
+            <!-- 测算视角切换器 -->
+            <div class="bg-slate-100 dark:bg-slate-800 p-1 rounded-xl flex text-[11px] font-semibold">
+              <button onclick="setRunwayScope('family')" id="scope-family" class="px-2.5 py-1 rounded-lg bg-indigo-600 text-white transition">🏠 家庭合并</button>
+              <button onclick="setRunwayScope('me')" id="scope-me" class="px-2.5 py-1 rounded-lg text-slate-500 dark:text-slate-400 transition">📊 仅我</button>
+              <button onclick="setRunwayScope('spouse')" id="scope-spouse" class="px-2.5 py-1 rounded-lg text-slate-500 dark:text-slate-400 transition">👩 仅爱人</button>
+            </div>
+          </div>
+
+          <!-- 跑道双结论卡 -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div class="p-3.5 rounded-xl bg-indigo-500/10 border border-indigo-500/25">
+              <div class="text-[11px] text-indigo-300">💧 流动资产可消耗年限 (不含房/保单/养老金)</div>
+              <div class="text-2xl font-extrabold text-indigo-400 mt-1" id="runwayLiquidYears">0.0 年</div>
+              <p class="text-[11px] text-slate-400 mt-1 leading-relaxed" id="runwayLiquidDesc">-</p>
+            </div>
+            <div class="p-3.5 rounded-xl bg-emerald-500/10 border border-emerald-500/25">
+              <div class="text-[11px] text-emerald-300">🏛️ 总净资产可消耗年限 (含保单/养老金全部)</div>
+              <div class="text-2xl font-extrabold text-emerald-400 mt-1" id="runwayNetYears">0.0 年</div>
+              <p class="text-[11px] text-slate-400 mt-1 leading-relaxed" id="runwayNetDesc">-</p>
+            </div>
+          </div>
+
+          <!-- 滑块参数微调 -->
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs pt-1">
+            <div class="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/60">
               <div class="flex justify-between mb-1">
-                <span class="text-slate-500 dark:text-slate-400">预期年化投资收益率 (%)</span>
+                <span class="text-slate-400">年度总支出</span>
+                <span class="font-bold text-rose-400 sensitive" id="lblAnnualSpend">¥30万/年</span>
+              </div>
+              <input type="range" id="sldAnnualSpend" min="50000" max="2000000" step="10000" oninput="recalcRunway()"
+                class="w-full accent-indigo-600 cursor-pointer" />
+              <div class="text-[10px] text-slate-400 mt-0.5 text-right sensitive" id="lblMonthlySpend">约 ¥2.5万/月</div>
+            </div>
+
+            <div class="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/60">
+              <div class="flex justify-between mb-1">
+                <span class="text-slate-400">预期年化收益</span>
                 <span class="font-bold text-emerald-400" id="lblExpectedReturn">3.5%</span>
               </div>
               <input type="range" id="sldExpectedReturn" min="-5" max="15" step="0.5" oninput="recalcRunway()"
                 class="w-full accent-indigo-600 cursor-pointer" />
-              <div class="flex justify-between text-[10px] text-slate-400 mt-0.5">
-                <span>-5% (熊市)</span>
-                <span>0% (零收益坐吃)</span>
-                <span>15%</span>
+              <div class="text-[10px] text-slate-400 mt-0.5 flex justify-between">
+                <span>-5%</span><span>0%</span><span>15%</span>
               </div>
             </div>
 
-            <div>
+            <div class="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/60">
               <div class="flex justify-between mb-1">
-                <span class="text-slate-500 dark:text-slate-400">年度支出通胀率 (%)</span>
+                <span class="text-slate-400">支出年通胀率</span>
                 <span class="font-bold text-amber-400" id="lblInflation">2.0%</span>
               </div>
               <input type="range" id="sldInflation" min="0" max="6" step="0.5" oninput="recalcRunway()"
                 class="w-full accent-indigo-600 cursor-pointer" />
-              <div class="flex justify-between text-[10px] text-slate-400 mt-0.5">
-                <span>0% (支出恒定)</span>
-                <span>2% (温和通胀)</span>
-                <span>6%</span>
+              <div class="text-[10px] text-slate-400 mt-0.5 flex justify-between">
+                <span>0%</span><span>2%</span><span>6%</span>
               </div>
             </div>
           </div>
 
-          <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/70 text-[11px] text-slate-500 dark:text-slate-400 leading-relaxed">
-            💡 <strong>测算逻辑说明</strong>：录入 2 个及以上月份快照后，系统会自动按过去一年的真实资产变化推算默认年消耗；若年度收益大于年支出（<span class="text-emerald-400">资产 × 收益率 &gt; 年支出</span>），将判定为<strong>“永续正循环（∞ 年）”</strong>。
-          </div>
-        </div>
-
-        <div class="lg:col-span-7 bg-white dark:bg-carddark p-4 rounded-2xl shadow-sm border border-slate-200/60 dark:border-slate-700/60 flex flex-col justify-between">
-          <div class="flex items-center justify-between mb-2">
-            <h3 class="text-sm font-semibold">未来 50 年资产消耗轨迹推演</h3>
-            <span class="text-[11px] text-slate-400">单位：人民币 (CNY)</span>
-          </div>
-          <div class="h-64 relative">
+          <!-- 未来50年余额衰减轨迹图 -->
+          <div class="h-48 relative">
             <canvas id="runwayChart"></canvas>
           </div>
         </div>
@@ -363,14 +400,14 @@
     <!-- 底部数据与安全管理 -->
     <div class="bg-white dark:bg-carddark p-3.5 rounded-2xl shadow-sm border border-slate-200/60 dark:border-slate-700/60 flex flex-wrap items-center justify-between gap-2 text-xs">
       <div class="text-slate-500 dark:text-slate-400">
-        🛡️ AES-256 本地加密 · 切出后台 60 秒自动上锁
+        🛡️ 家庭双账户 AES-256 本地加密 · 切出后台 60 秒自动上锁
       </div>
       <div class="flex items-center space-x-2">
         <button onclick="openChangePwdModal()" class="px-3 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 font-medium transition">
           修改密码
         </button>
         <button onclick="exportEncryptedData()" class="px-3 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 font-medium transition">
-          导出加密备份
+          导出家庭加密备份
         </button>
         <label class="px-3 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 font-medium cursor-pointer transition">
           导入备份
@@ -380,7 +417,7 @@
     </div>
   </div>
 
-  <!-- ==================== 月度更新 / 编辑快照弹窗 ==================== -->
+  <!-- ==================== 月度更新 / 编辑快照弹窗 (支持切换我的/爱人) ==================== -->
   <div id="entryModal" class="fixed inset-0 bg-black/60 backdrop-blur-sm hidden items-center justify-center p-3 sm:p-4 z-50 overflow-y-auto">
     <div class="bg-white dark:bg-carddark w-full max-w-2xl rounded-2xl p-4 sm:p-5 shadow-xl border border-slate-200 dark:border-slate-700 space-y-4 my-auto max-h-[90vh] overflow-y-auto">
       <div class="flex items-center justify-between sticky top-0 bg-white dark:bg-carddark pb-2 border-b border-slate-200 dark:border-slate-700 z-10">
@@ -399,16 +436,16 @@
           </div>
           <div class="sm:col-span-2">
             <label class="block text-slate-400 mb-1">本期复盘备注</label>
-            <input type="text" id="inpNote" placeholder="例如：还房贷本金、美股调仓、积存金定投..." class="w-full px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-600" />
+            <input type="text" id="inpNote" placeholder="例如：还房贷本金、理财到期、信用卡还款..." class="w-full px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-600" />
           </div>
         </div>
 
         <div id="dynamicAssetGroups" class="space-y-3"></div>
 
-        <!-- 黄金（积存金专属：只需填克重，自动按工行实时参考金价计算总市值） -->
+        <!-- 黄金（积存金专属：只需填克重，自动按实时金价计算总市值） -->
         <div class="p-3 rounded-xl bg-amber-500/5 border border-amber-500/25 space-y-2">
           <div class="flex items-center justify-between">
-            <span class="font-bold text-amber-400">🪙 工商银行积存金 (自动按实时金价计价)</span>
+            <span class="font-bold text-amber-400">🪙 黄金 / 积存金 (自动按实时金价计价)</span>
             <span class="text-[11px] text-amber-400 font-semibold" id="modalGoldAutoCalc">自动市值: ¥0</span>
           </div>
           <div class="grid grid-cols-2 gap-2.5">
@@ -522,17 +559,17 @@
       SGD: 5.1451,
       JPY: 0.0442
     };
-    let liveGoldPricePerGram = 635.0; // 人民币每克参考金价
+    let liveGoldPricePerGram = 635.0;
     let lastFxSyncTime = null;
 
     const CURRENCY_SYMBOLS = { CNY: '¥', USD: '$', SGD: 'S$', JPY: 'JP¥' };
 
     const DYNAMIC_CATEGORIES = [
-      { key: 'cash', label: '活期与货基', icon: '💧', color: '#10b981', placeholder: '如：支付宝余额宝 / 新加坡货基' },
-      { key: 'wealth', label: '稳健理财', icon: '🏦', color: '#14b8a6', placeholder: '如：招行R2理财 / 中行美元理财' },
-      { key: 'fund', label: '基金', icon: '📊', color: '#ec4899', placeholder: '如：国内指数基金 / 新加坡基金' },
+      { key: 'cash', label: '活期与货基', icon: '💧', color: '#10b981', placeholder: '如：支付宝余额宝 / 银行活期' },
+      { key: 'wealth', label: '稳健理财', icon: '🏦', color: '#14b8a6', placeholder: '如：银行R2理财 / 美元理财' },
+      { key: 'fund', label: '基金', icon: '📊', color: '#ec4899', placeholder: '如：公募基金 / 指数基金' },
       { key: 'stock', label: '股票', icon: '📈', color: '#6366f1', placeholder: '如：美股账户 / A股' },
-      { key: 'insurance', label: '保险 (现金价值)', icon: '🛡️', color: '#a855f7', placeholder: '如：新加坡美元储蓄险' },
+      { key: 'insurance', label: '保险 (现金价值)', icon: '🛡️', color: '#a855f7', placeholder: '如：储蓄险现金价值' },
       { key: 'pension', label: '养老金', icon: '👴', color: '#06b6d4', placeholder: '如：企业年金 / 个人养老金' }
     ];
 
@@ -541,12 +578,30 @@
       { key: 'gold', label: '黄金 (积存金)', icon: '🪙', color: '#f59e0b' }
     ];
 
-    function createEmptyInitialData() {
+    function createEmptySnapshotsFor(who) {
       const today = new Date().toISOString().slice(0, 10);
+      if (who === 'spouse') {
+        return [
+          {
+            date: today,
+            note: '初始化爱人财务空白表，点击右上角「+ 更新爱人」录入数字。',
+            items: {
+              cash: [{ name: '活期与货币基金', curr: 'CNY', amount: 0 }],
+              wealth: [{ name: '银行与支付宝理财', curr: 'CNY', amount: 0 }],
+              fund: [{ name: '基金账户', curr: 'CNY', amount: 0 }],
+              stock: [{ name: '股票账户', curr: 'CNY', amount: 0 }],
+              insurance: [{ name: '保单现金价值', curr: 'CNY', amount: 0 }],
+              pension: [{ name: '企业年金 / 养老金', curr: 'CNY', amount: 0 }]
+            },
+            gold: { grams: 0, unitPrice: liveGoldPricePerGram, value: 0 },
+            debt: { mortgage: 0, creditCard: 0 }
+          }
+        ];
+      }
       return [
         {
           date: today,
-          note: '初始化空白资产负债表，点击右上角「+ 月度更新」录入实际数字。',
+          note: '初始化空白资产负债表，点击右上角「+ 更新我的」录入实际数字。',
           items: {
             cash: [
               { name: '支付宝/大陆活期货基', curr: 'CNY', amount: 0 },
@@ -575,16 +630,26 @@
       ];
     }
 
-    let snapshots = [];
-    let currentPage = 'balance';
+    // 双空间数据存储：{ me: [...], spouse: [...] }
+    let dataStore = {
+      me: [],
+      spouse: []
+    };
+
+    let currentPage = 'me'; // 'me' | 'spouse' | 'family'
     let activeTrendSeries = 'net_worth';
     let pieMode = 'category';
+    let famPieMode = 'category';
+    let runwayScope = 'family'; // 'family' | 'me' | 'spouse'
     let isPrivacy = false;
-    let selectedSnapDate = null;
+
+    let selectedSnapDates = { me: null, spouse: null };
+    let editingTargetWho = 'me';
     let editingOriginalDate = null;
 
     let trendChart = null;
     let pieChart = null;
+    let famPieChart = null;
     let runwayChart = null;
     let modalDraftItems = {};
 
@@ -599,7 +664,6 @@
         const controller = new AbortController();
         const timeoutId = setTimeout(() => controller.abort(), 7000);
 
-        // 并行请求：1) 实时外汇汇率  2) 国际现货黄金 XAU 实时报价
         const [fxRes, goldRes] = await Promise.allSettled([
           fetch('https://open.er-api.com/v6/latest/CNY', { signal: controller.signal }),
           fetch('https://api.gold-api.com/price/XAU', { signal: controller.signal })
@@ -626,7 +690,6 @@
 
         if (goldRes.status === 'fulfilled' && goldRes.value.ok) {
           const gData = await goldRes.value.json();
-          // gData.price 为美元/金衡盎司 -> 折算为人民币/克（与工行积存金基准实时联动）
           if (gData && gData.price > 0) {
             const cnyPerGram = (gData.price * fxRates.USD) / TROY_OUNCE_TO_GRAMS;
             liveGoldPricePerGram = Number(cnyPerGram.toFixed(2));
@@ -640,14 +703,15 @@
           await persistVault();
           renderAll();
           if (isManual) {
-            document.getElementById('fxUpdateStatusText').innerText = `已同步实时汇率与金价 ¥${liveGoldPricePerGram}/g (${lastFxSyncTime})`;
+            const statusEl = document.getElementById('fxUpdateStatusText');
+            if (statusEl) statusEl.innerText = `已同步实时汇率与金价 ¥${liveGoldPricePerGram}/g (${lastFxSyncTime})`;
           }
         } else if (isManual) {
           throw new Error('No data');
         }
       } catch (err) {
         if (isManual) {
-          alert('实时行情同步失败（可能当前处于离线或网络受限状态），已继续使用本地保存的汇率与金价。');
+          alert('实时行情同步失败（可能当前处于离线状态），已继续使用本地保存的汇率与金价。');
         }
       } finally {
         if (iconDesktop) iconDesktop.classList.remove('spin-anim');
@@ -682,7 +746,7 @@
       );
       return JSON.stringify({
         encrypted: true,
-        v: 2,
+        v: 3,
         salt: bufToBase64(salt),
         iv: bufToBase64(iv),
         data: bufToBase64(ciphertext)
@@ -703,11 +767,15 @@
 
     async function persistVault() {
       if (!currentPassword) return;
-      const encryptedStr = await encryptPayload({ fxRates, liveGoldPricePerGram, snapshots }, currentPassword);
+      const encryptedStr = await encryptPayload({
+        fxRates,
+        liveGoldPricePerGram,
+        dataStore
+      }, currentPassword);
       localStorage.setItem(VAULT_KEY, encryptedStr);
     }
 
-    // ==================== 锁屏与鉴权 ====================
+    // ==================== 锁屏与鉴权 (兼容旧版单人快照自动迁移) ====================
     function initAuth() {
       const existing = localStorage.getItem(VAULT_KEY);
       if (existing) {
@@ -732,7 +800,10 @@
       }
       errEl.classList.add('hidden');
       currentPassword = p1;
-      snapshots = createEmptyInitialData();
+      dataStore = {
+        me: createEmptySnapshotsFor('me'),
+        spouse: createEmptySnapshotsFor('spouse')
+      };
       await persistVault();
       enterApp();
     }
@@ -742,12 +813,29 @@
       const pwd = document.getElementById('unlockPwdInput').value;
       const errEl = document.getElementById('unlockError');
       try {
-        const decryptedObj = await decryptPayload(localStorage.getItem(VAULT_KEY), pwd);
+        const dec = await decryptPayload(localStorage.getItem(VAULT_KEY), pwd);
         currentPassword = pwd;
-        snapshots = decryptedObj.snapshots || [];
-        if (decryptedObj.fxRates) fxRates = { CNY: 1, ...decryptedObj.fxRates };
-        if (decryptedObj.liveGoldPricePerGram) liveGoldPricePerGram = decryptedObj.liveGoldPricePerGram;
-        snapshots.sort((a, b) => a.date.localeCompare(b.date));
+        if (dec.fxRates) fxRates = { CNY: 1, ...dec.fxRates };
+        if (dec.liveGoldPricePerGram) liveGoldPricePerGram = dec.liveGoldPricePerGram;
+
+        // 兼容升级：如果是旧版 snapshots 数组，自动迁移到 dataStore.me
+        if (dec.dataStore) {
+          dataStore.me = dec.dataStore.me?.length ? dec.dataStore.me : createEmptySnapshotsFor('me');
+          dataStore.spouse = dec.dataStore.spouse?.length ? dec.dataStore.spouse : createEmptySnapshotsFor('spouse');
+        } else if (Array.isArray(dec.snapshots)) {
+          dataStore.me = dec.snapshots.length ? dec.snapshots : createEmptySnapshotsFor('me');
+          dataStore.spouse = createEmptySnapshotsFor('spouse');
+          await persistVault();
+        } else {
+          dataStore = {
+            me: createEmptySnapshotsFor('me'),
+            spouse: createEmptySnapshotsFor('spouse')
+          };
+        }
+
+        dataStore.me.sort((a, b) => a.date.localeCompare(b.date));
+        dataStore.spouse.sort((a, b) => a.date.localeCompare(b.date));
+
         errEl.classList.add('hidden');
         document.getElementById('unlockPwdInput').value = '';
         enterApp();
@@ -759,13 +847,13 @@
     function enterApp() {
       document.getElementById('lockScreen').classList.add('hidden');
       document.getElementById('appContainer').classList.remove('hidden');
-      renderAll();
+      switchPage('me');
       fetchLiveMarketData(false);
     }
 
     function lockApp() {
       currentPassword = null;
-      snapshots = [];
+      dataStore = { me: [], spouse: [] };
       document.getElementById('appContainer').classList.add('hidden');
       document.getElementById('lockScreen').classList.remove('hidden');
       initAuth();
@@ -781,10 +869,10 @@
     });
 
     function hardResetVault() {
-      if (confirm('确定清空当前本地数据并重新初始化全 0 看板吗？')) {
+      if (confirm('确定清空当前本地数据并重新初始化家庭全 0 看板吗？')) {
         localStorage.removeItem(VAULT_KEY);
         currentPassword = null;
-        snapshots = [];
+        dataStore = { me: [], spouse: [] };
         initAuth();
       }
     }
@@ -807,14 +895,13 @@
       currentPassword = p1;
       await persistVault();
       closeChangePwdModal();
-      alert('主密码已更新，所有数据已用新密码重新加密！');
+      alert('主密码已更新，家庭数据已用新密码重新加密！');
     }
 
-    // ==================== 核心财务计算引擎 (CNY 本位 + 最新一期实时金价联动) ====================
+    // ==================== 核心财务计算引擎 ====================
     function toCny(amount, curr) {
       if (!amount) return 0;
-      const rate = fxRates[curr] || 1;
-      return amount * rate;
+      return amount * (fxRates[curr] || 1);
     }
 
     function formatCny(num) {
@@ -827,7 +914,6 @@
       return `${sym}${Number(amount).toLocaleString('en-US', { maximumFractionDigits: 2 })}`;
     }
 
-    // isLatest = true 时，若该期记录了黄金克重，自动用当前实时金价计算最新市值
     function calcSnapshotMetrics(snap, isLatest = false) {
       const catCny = { cash: 0, wealth: 0, fund: 0, stock: 0, insurance: 0, pension: 0, gold: 0 };
       const currCny = { CNY: 0, USD: 0, SGD: 0, JPY: 0 };
@@ -888,47 +974,65 @@
       };
     }
 
-    // ==================== 页面导航与渲染 ====================
+    // ==================== 三页面导航切换 ====================
     function switchPage(page) {
       currentPage = page;
-      document.getElementById('page-balance').classList.toggle('hidden', page !== 'balance');
-      document.getElementById('page-runway').classList.toggle('hidden', page !== 'runway');
+      const isPerson = page === 'me' || page === 'spouse';
+      document.getElementById('page-person').classList.toggle('hidden', !isPerson);
+      document.getElementById('page-family').classList.toggle('hidden', page !== 'family');
 
-      document.getElementById('nav-balance').className = page === 'balance'
-        ? 'px-3 py-1.5 rounded-lg bg-indigo-600 text-white transition'
-        : 'px-3 py-1.5 rounded-lg text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-white transition';
+      ['me', 'spouse', 'family'].forEach(p => {
+        const btn = document.getElementById(`nav-${p}`);
+        if (p === page) {
+          btn.className = p === 'spouse'
+            ? 'px-2.5 sm:px-3 py-1.5 rounded-lg bg-pink-600 text-white transition'
+            : 'px-2.5 sm:px-3 py-1.5 rounded-lg bg-indigo-600 text-white transition';
+        } else {
+          btn.className = 'px-2.5 sm:px-3 py-1.5 rounded-lg text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-white transition';
+        }
+      });
 
-      document.getElementById('nav-runway').className = page === 'runway'
-        ? 'px-3 py-1.5 rounded-lg bg-indigo-600 text-white transition'
-        : 'px-3 py-1.5 rounded-lg text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-white transition';
-
-      if (page === 'runway') {
-        initRunwayFromHistory();
+      const updateBtn = document.getElementById('headerUpdateBtn');
+      if (page === 'spouse') {
+        updateBtn.innerText = '+ 更新爱人';
+        updateBtn.className = 'px-3.5 py-2 rounded-xl bg-pink-600 hover:bg-pink-500 text-white text-xs font-semibold shadow-sm active:scale-95 transition';
       } else {
-        renderBalancePage();
+        updateBtn.innerText = '+ 更新我的';
+        updateBtn.className = 'px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold shadow-sm active:scale-95 transition';
       }
+
+      renderAll();
     }
 
     function renderAll() {
       const syncTag = lastFxSyncTime ? ` · 实时 ${lastFxSyncTime}` : '';
       document.getElementById('fxBadge').innerText = `金价 ¥${liveGoldPricePerGram.toFixed(1)}/g · USD ${fxRates.USD.toFixed(2)} · SGD ${fxRates.SGD.toFixed(2)}${syncTag}`;
-      if (lastFxSyncTime) {
-        document.getElementById('fxUpdateStatusText').innerText = `已按今日实时汇率与金价 ¥${liveGoldPricePerGram}/g (${lastFxSyncTime}) 折算`;
+
+      if (currentPage === 'me' || currentPage === 'spouse') {
+        renderPersonPage(currentPage);
+      } else {
+        renderFamilyPage();
       }
-      renderBalancePage();
-      if (currentPage === 'runway') initRunwayFromHistory();
       applyPrivacyState();
     }
 
-    // ==================== 页面 1：资产负债总览渲染 ====================
-    function renderBalancePage() {
-      if (!snapshots.length) return;
-      const latestIdx = snapshots.length - 1;
-      const latest = snapshots[latestIdx];
-      const prev = snapshots.length > 1 ? snapshots[latestIdx - 1] : latest;
+    // ==================== 视图 A：单人资产页面 (我的 / 爱人) ====================
+    function renderPersonPage(who) {
+      const list = dataStore[who] || [];
+      if (!list.length) return;
+
+      const isSpouse = who === 'spouse';
+      const prefix = isSpouse ? '爱人' : '我的';
+      document.getElementById('personNetLabel').innerText = `${prefix}净资产 (CNY)`;
+      document.getElementById('personAssetsLabel').innerText = `${prefix}总资产 (CNY)`;
+      document.getElementById('personChartTitle').innerText = `${prefix}资产负债变化趋势 (CNY)`;
+
+      const latestIdx = list.length - 1;
+      const latest = list[latestIdx];
+      const prev = list.length > 1 ? list[latestIdx - 1] : latest;
 
       const mLatest = calcSnapshotMetrics(latest, true);
-      const mPrev = calcSnapshotMetrics(prev, snapshots.length <= 1);
+      const mPrev = calcSnapshotMetrics(prev, list.length <= 1);
 
       document.getElementById('lastUpdated').innerText = latest.date;
       document.getElementById('kpiNetWorth').innerText = formatCny(mLatest.netWorth);
@@ -949,14 +1053,13 @@
       document.getElementById('kpiNetCash').innerText = formatCny(mLatest.netCashAfterCard);
       document.getElementById('kpiGoldWeight').innerText = `积存金: ${mLatest.goldGrams}g (¥${liveGoldPricePerGram.toFixed(1)}/g)`;
 
-      selectedSnapDate = latest.date;
+      selectedSnapDates[who] = latest.date;
       document.getElementById('selectedNote').innerText = `${latest.date}：${latest.note || '无备注'}`;
 
       renderTrendTabs();
-      renderTrendChart();
-      renderPieChart(mLatest);
+      renderPersonTrendChart(who, list);
+      renderPersonPieChart(mLatest);
       renderLatestDetails(latest, mLatest);
-      applyPrivacyState();
     }
 
     function renderTrendTabs() {
@@ -977,15 +1080,17 @@
 
     function selectTrendSeries(id) {
       activeTrendSeries = id;
-      renderBalancePage();
+      renderAll();
     }
 
-    function renderTrendChart() {
+    function renderPersonTrendChart(who, list) {
       const isDark = document.documentElement.classList.contains('dark');
       const textColor = isDark ? '#94a3b8' : '#64748b';
       const gridColor = isDark ? 'rgba(148, 163, 184, 0.1)' : 'rgba(100, 116, 139, 0.1)';
-      const labels = snapshots.map(s => s.date.slice(2));
-      const metricsList = snapshots.map((s, i) => calcSnapshotMetrics(s, i === snapshots.length - 1));
+      const labels = list.map(s => s.date.slice(2));
+      const metricsList = list.map((s, i) => calcSnapshotMetrics(s, i === list.length - 1));
+      const mainColor = who === 'spouse' ? '#ec4899' : '#6366f1';
+      const mainBg = who === 'spouse' ? 'rgba(236, 72, 153, 0.15)' : 'rgba(99, 102, 241, 0.15)';
 
       let datasets = [];
       let scales = {
@@ -1004,8 +1109,8 @@
         datasets = [{
           label: '净资产 (CNY)',
           data: metricsList.map(m => m.netWorth),
-          borderColor: '#6366f1',
-          backgroundColor: 'rgba(99, 102, 241, 0.15)',
+          borderColor: mainColor,
+          backgroundColor: mainBg,
           borderWidth: 2.5,
           pointRadius: 4,
           fill: true,
@@ -1093,8 +1198,8 @@
           interaction: { mode: 'index', intersect: false },
           onClick: (e, elements) => {
             if (elements.length > 0) {
-              const item = snapshots[elements[0].index];
-              selectedSnapDate = item.date;
+              const item = list[elements[0].index];
+              selectedSnapDates[who] = item.date;
               document.getElementById('selectedNote').innerText = `${item.date}：${item.note || '无备注'}`;
             }
           },
@@ -1126,18 +1231,22 @@
       document.getElementById('pie-currency').className = mode === 'currency'
         ? 'px-2 py-0.5 rounded-md bg-indigo-600 text-white font-medium'
         : 'px-2 py-0.5 rounded-md text-slate-500 dark:text-slate-400';
-      renderBalancePage();
+      renderAll();
     }
 
-    function renderPieChart(mLatest) {
+    function renderPersonPieChart(mLatest) {
+      renderGenericDoughnut('pieChart', 'structureList', mLatest, pieMode, true);
+    }
+
+    function renderGenericDoughnut(canvasId, listId, metricsObj, mode, clickable) {
       let slices = [];
-      if (pieMode === 'category') {
+      if (mode === 'category') {
         slices = ALL_ASSET_CATEGORIES.map(c => ({
           key: c.key,
           label: c.label,
-          value: mLatest.catCny[c.key] || 0,
+          value: metricsObj.catCny[c.key] || 0,
           color: c.color,
-          clickable: true
+          clickable
         }));
       } else {
         const currMeta = [
@@ -1149,7 +1258,7 @@
         slices = currMeta.map(c => ({
           key: c.key,
           label: c.label,
-          value: mLatest.currCny[c.key] || 0,
+          value: metricsObj.currCny[c.key] || 0,
           color: c.color,
           clickable: false
         }));
@@ -1157,9 +1266,12 @@
 
       const total = slices.reduce((a, b) => a + b.value, 0);
       const hasData = total > 0;
-      const ctx = document.getElementById('pieChart').getContext('2d');
-      if (pieChart) pieChart.destroy();
-      pieChart = new Chart(ctx, {
+      const ctx = document.getElementById(canvasId).getContext('2d');
+
+      if (canvasId === 'pieChart' && pieChart) pieChart.destroy();
+      if (canvasId === 'famPieChart' && famPieChart) famPieChart.destroy();
+
+      const chartInstance = new Chart(ctx, {
         type: 'doughnut',
         data: {
           labels: hasData ? slices.map(s => s.label) : ['暂无资产数据'],
@@ -1189,7 +1301,10 @@
         }
       });
 
-      document.getElementById('structureList').innerHTML = slices.map(s => {
+      if (canvasId === 'pieChart') pieChart = chartInstance;
+      else famPieChart = chartInstance;
+
+      document.getElementById(listId).innerHTML = slices.map(s => {
         const pct = total ? ((s.value / total) * 100).toFixed(1) : '0.0';
         const clickAttr = s.clickable ? `onclick="selectTrendSeries('${s.key}')"` : '';
         return `
@@ -1241,7 +1356,7 @@
           <div class="font-semibold mb-1.5 text-amber-400">🪙 积存金 & 💳 负债</div>
           <div class="divide-y divide-slate-200/40 dark:divide-slate-700/40 text-[11px]">
             <div class="flex justify-between py-0.5">
-              <span class="text-slate-400">工行积存金 (${mLatest.goldGrams}g × ¥${liveGoldPricePerGram.toFixed(1)})</span>
+              <span class="text-slate-400">积存金 (${mLatest.goldGrams}g × ¥${liveGoldPricePerGram.toFixed(1)})</span>
               <span class="font-medium sensitive">${formatCny(mLatest.goldValue)}</span>
             </div>
             <div class="flex justify-between py-0.5">
@@ -1259,72 +1374,106 @@
       container.innerHTML = html;
     }
 
-    // ==================== 页面 2：近一年消耗与可消耗年限测算 ====================
-    function initRunwayFromHistory() {
-      if (!snapshots.length) return;
-      const latest = snapshots[snapshots.length - 1];
-      const mLatest = calcSnapshotMetrics(latest, true);
+    // ==================== 视图 B：家庭总资产合并 & 跑道测算 ====================
+    function getMergedFamilyMetrics() {
+      const meList = dataStore.me || [];
+      const spList = dataStore.spouse || [];
+      const latestMe = meList[meList.length - 1];
+      const latestSp = spList[spList.length - 1];
 
-      if (snapshots.length < 2) {
-        document.getElementById('histSpanBadge').innerText = '仅1期记录';
-        document.getElementById('histAnnualDelta').innerText = '¥0 / 年';
-        document.getElementById('histBreakdownText').innerHTML = `
-          <div>• 录入第 2 个月快照后自动计算历史年化变化</div>
-          <div>• 当前可先拖动下方滑块模拟消费与收益</div>
-        `;
-        document.getElementById('sldAnnualSpend').value = 240000;
-        document.getElementById('sldExpectedReturn').value = 3.5;
-        document.getElementById('sldInflation').value = 2.0;
-        recalcRunway();
-        return;
-      }
+      const mMe = latestMe ? calcSnapshotMetrics(latestMe, true) : calcSnapshotMetrics({}, true);
+      const mSp = latestSp ? calcSnapshotMetrics(latestSp, true) : calcSnapshotMetrics({}, true);
 
-      const latestTime = new Date(latest.date).getTime();
-      const oneYearMs = 365.25 * 24 * 3600 * 1000;
-      let baseSnap = snapshots[0];
-      for (let i = snapshots.length - 2; i >= 0; i--) {
-        const diff = latestTime - new Date(snapshots[i].date).getTime();
-        baseSnap = snapshots[i];
-        if (diff >= oneYearMs * 0.85) break;
-      }
+      const catCny = { cash: 0, wealth: 0, fund: 0, stock: 0, insurance: 0, pension: 0, gold: 0 };
+      Object.keys(catCny).forEach(k => {
+        catCny[k] = (mMe.catCny[k] || 0) + (mSp.catCny[k] || 0);
+      });
 
-      const mBase = calcSnapshotMetrics(baseSnap, false);
-      const daysDiff = Math.max(30, (latestTime - new Date(baseSnap.date).getTime()) / (24 * 3600 * 1000));
-      const yearsSpan = daysDiff / 365.25;
+      const currCny = { CNY: 0, USD: 0, SGD: 0, JPY: 0 };
+      Object.keys(currCny).forEach(c => {
+        currCny[c] = (mMe.currCny[c] || 0) + (mSp.currCny[c] || 0);
+      });
 
-      const annualizedNetChange = (mLatest.netWorth - mBase.netWorth) / yearsSpan;
-      const annualizedLiquidChange = (mLatest.netLiquidAssets - mBase.netLiquidAssets) / yearsSpan;
-
-      document.getElementById('histSpanBadge').innerText = `${baseSnap.date} ~ ${latest.date}`;
-      const deltaEl = document.getElementById('histAnnualDelta');
-      deltaEl.innerText = `${annualizedNetChange >= 0 ? '+' : ''}${formatCny(annualizedNetChange)} / 年`;
-      deltaEl.className = `text-xl font-bold mt-2 sensitive ${annualizedNetChange >= 0 ? 'text-emerald-500' : 'text-rose-400'}`;
-
-      const mortgagePaid = Math.max(0, (mBase.mortgage - mLatest.mortgage) / yearsSpan);
-      document.getElementById('histBreakdownText').innerHTML = `
-        <div>• 流动资产年化变动：<span class="font-semibold sensitive ${annualizedLiquidChange >= 0 ? 'text-emerald-400' : 'text-rose-400'}">${annualizedLiquidChange >= 0 ? '+' : ''}${formatCny(annualizedLiquidChange)}</span></div>
-        <div>• 年化偿还房贷本金：<span class="font-semibold sensitive">${formatCny(mortgagePaid)}</span></div>
-      `;
-
-      const inferredSpend = annualizedLiquidChange < -20000
-        ? Math.min(1500000, Math.round(Math.abs(annualizedLiquidChange) / 10000) * 10000)
-        : 240000;
-
-      let inferredReturn = 3.5;
-      if (mBase.totalAssets > 0 && annualizedNetChange > 0) {
-        const rawYield = (annualizedNetChange / mBase.totalAssets) * 100;
-        inferredReturn = Math.max(0, Math.min(12, Math.round(rawYield * 2) / 2));
-      }
-
-      document.getElementById('sldAnnualSpend').value = inferredSpend;
-      document.getElementById('sldExpectedReturn').value = inferredReturn;
-      document.getElementById('sldInflation').value = 2.0;
-
-      recalcRunway();
+      return {
+        meDate: latestMe?.date || '-',
+        spouseDate: latestSp?.date || '-',
+        mMe,
+        mSp,
+        catCny,
+        currCny,
+        totalAssets: mMe.totalAssets + mSp.totalAssets,
+        grossLiquidAssets: mMe.grossLiquidAssets + mSp.grossLiquidAssets,
+        netLiquidAssets: mMe.netLiquidAssets + mSp.netLiquidAssets,
+        netCashAfterCard: mMe.netCashAfterCard + mSp.netCashAfterCard,
+        totalDebt: mMe.totalDebt + mSp.totalDebt,
+        netWorth: mMe.netWorth + mSp.netWorth
+      };
     }
 
-    function resetRunwayParamsToHist() {
-      initRunwayFromHistory();
+    function setFamPieMode(mode) {
+      famPieMode = mode;
+      document.getElementById('fam-pie-category').className = mode === 'category'
+        ? 'px-2 py-0.5 rounded-md bg-indigo-600 text-white font-medium'
+        : 'px-2 py-0.5 rounded-md text-slate-500 dark:text-slate-400';
+      document.getElementById('fam-pie-currency').className = mode === 'currency'
+        ? 'px-2 py-0.5 rounded-md bg-indigo-600 text-white font-medium'
+        : 'px-2 py-0.5 rounded-md text-slate-500 dark:text-slate-400';
+      renderFamilyPage();
+    }
+
+    function renderFamilyPage() {
+      const fam = getMergedFamilyMetrics();
+
+      document.getElementById('famNetWorth').innerText = formatCny(fam.netWorth);
+      document.getElementById('famSyncDates').innerText = `我: ${fam.meDate} · 爱人: ${fam.spouseDate}`;
+
+      document.getElementById('famTotalAssets').innerText = formatCny(fam.totalAssets);
+      document.getElementById('famLiquidAssets').innerText = `家庭流动资产: ${formatCny(fam.grossLiquidAssets)}`;
+
+      document.getElementById('famTotalDebt').innerText = formatCny(fam.totalDebt);
+      const debtRatio = fam.totalAssets ? ((fam.totalDebt / fam.totalAssets) * 100).toFixed(1) : '0.0';
+      document.getElementById('famDebtRatio').innerText = `家庭负债率: ${debtRatio}%`;
+
+      document.getElementById('famNetCash').innerText = formatCny(fam.netCashAfterCard);
+
+      // 计算两人占比条
+      const posMe = Math.max(0, fam.mMe.netWorth);
+      const posSp = Math.max(0, fam.mSp.netWorth);
+      const sumPos = posMe + posSp;
+      const mePct = sumPos > 0 ? Math.round((posMe / sumPos) * 100) : 50;
+      const spPct = sumPos > 0 ? (100 - mePct) : 50;
+
+      document.getElementById('famRatioText').innerText = `我 ${mePct}% · 爱人 ${spPct}%`;
+      document.getElementById('famMeNetVal').innerText = formatCny(fam.mMe.netWorth);
+      document.getElementById('famSpouseNetVal').innerText = formatCny(fam.mSp.netWorth);
+      document.getElementById('famMePct').innerText = `${mePct}%`;
+      document.getElementById('famSpousePct').innerText = `${spPct}%`;
+      document.getElementById('famMeBar').style.width = `${mePct}%`;
+      document.getElementById('famSpouseBar').style.width = `${spPct}%`;
+
+      renderGenericDoughnut('famPieChart', 'famStructureList', fam, famPieMode, false);
+      initRunwaySliderDefaults();
+      applyPrivacyState();
+    }
+
+    function setRunwayScope(scope) {
+      runwayScope = scope;
+      ['family', 'me', 'spouse'].forEach(s => {
+        const btn = document.getElementById(`scope-${s}`);
+        btn.className = s === scope
+          ? 'px-2.5 py-1 rounded-lg bg-indigo-600 text-white transition'
+          : 'px-2.5 py-1 rounded-lg text-slate-500 dark:text-slate-400 transition';
+      });
+      initRunwaySliderDefaults();
+    }
+
+    function initRunwaySliderDefaults() {
+      const fam = getMergedFamilyMetrics();
+      const defaultSpend = runwayScope === 'family' ? 300000 : 180000;
+      document.getElementById('sldAnnualSpend').value = defaultSpend;
+      document.getElementById('sldExpectedReturn').value = 3.5;
+      document.getElementById('sldInflation').value = 2.0;
+      recalcRunway();
     }
 
     function simulateRunwayYears(initialCapital, annualSpend, ratePct, inflationPct, maxYears = 50) {
@@ -1356,44 +1505,45 @@
     }
 
     function recalcRunway() {
-      if (!snapshots.length) return;
-      const latest = snapshots[snapshots.length - 1];
-      const mLatest = calcSnapshotMetrics(latest, true);
+      const fam = getMergedFamilyMetrics();
+      let targetMetrics = fam;
+      if (runwayScope === 'me') targetMetrics = fam.mMe;
+      else if (runwayScope === 'spouse') targetMetrics = fam.mSp;
 
       const annualSpend = Number(document.getElementById('sldAnnualSpend').value);
       const returnPct = Number(document.getElementById('sldExpectedReturn').value);
       const inflationPct = Number(document.getElementById('sldInflation').value);
 
-      document.getElementById('lblAnnualSpend').innerText = `${formatCny(annualSpend)} / 年`;
-      document.getElementById('lblMonthlySpend').innerText = `约 ${formatCny(annualSpend / 12)} / 月`;
+      document.getElementById('lblAnnualSpend').innerText = `¥${(annualSpend / 10000).toFixed(0)}万/年`;
+      document.getElementById('lblMonthlySpend').innerText = `约 ${formatCny(annualSpend / 12)}/月`;
       document.getElementById('lblExpectedReturn').innerText = `${returnPct.toFixed(1)}%`;
       document.getElementById('lblInflation').innerText = `${inflationPct.toFixed(1)}%`;
 
-      const simLiquid = simulateRunwayYears(mLatest.netLiquidAssets, annualSpend, returnPct, inflationPct, 50);
-      const simNet = simulateRunwayYears(mLatest.netWorth, annualSpend, returnPct, inflationPct, 50);
+      const simLiquid = simulateRunwayYears(targetMetrics.netLiquidAssets, annualSpend, returnPct, inflationPct, 50);
+      const simNet = simulateRunwayYears(targetMetrics.netWorth, annualSpend, returnPct, inflationPct, 50);
 
       const liqEl = document.getElementById('runwayLiquidYears');
       if (simLiquid.infinite) {
         liqEl.innerText = '∞ 永续覆盖';
-        document.getElementById('runwayLiquidDesc').innerText = `当前流动资产 ${formatCny(mLatest.netLiquidAssets)}，在 ${returnPct}% 年化收益下足以永续覆盖每年 ${formatCny(annualSpend)} 支出。`;
+        document.getElementById('runwayLiquidDesc').innerText = `净流动资产 ${formatCny(targetMetrics.netLiquidAssets)}，收益已覆盖支出。`;
       } else if (simLiquid.years === null) {
         liqEl.innerText = '大于 50 年';
-        document.getElementById('runwayLiquidDesc').innerText = `50 年后流动资产仍剩 ${formatCny(simLiquid.trajectory[50])}，抗消耗能力极强。`;
+        document.getElementById('runwayLiquidDesc').innerText = `50 年后流动资产仍剩 ${formatCny(simLiquid.trajectory[50])}。`;
       } else {
         liqEl.innerText = `约 ${simLiquid.years.toFixed(1)} 年`;
-        document.getElementById('runwayLiquidDesc').innerText = `扣完信用卡后净流动资产 ${formatCny(mLatest.netLiquidAssets)}，按当前参数将在约 ${simLiquid.years.toFixed(1)} 年后耗尽。`;
+        document.getElementById('runwayLiquidDesc').innerText = `扣完信用卡后流动资产 ${formatCny(targetMetrics.netLiquidAssets)}，预计可支撑 ${simLiquid.years.toFixed(1)} 年。`;
       }
 
       const netEl = document.getElementById('runwayNetYears');
       if (simNet.infinite) {
         netEl.innerText = '∞ 永续覆盖';
-        document.getElementById('runwayNetDesc').innerText = `总净资产 ${formatCny(mLatest.netWorth)}（含保单与养老金）已实现收益覆盖消耗。`;
+        document.getElementById('runwayNetDesc').innerText = `总净资产 ${formatCny(targetMetrics.netWorth)}（含保单与养老金）实现永续覆盖。`;
       } else if (simNet.years === null) {
         netEl.innerText = '大于 50 年';
-        document.getElementById('runwayNetDesc').innerText = `总净资产规模庞大，50 年内不会耗尽。`;
+        document.getElementById('runwayNetDesc').innerText = `总净资产规模充裕，50 年内不会耗尽。`;
       } else {
         netEl.innerText = `约 ${simNet.years.toFixed(1)} 年`;
-        document.getElementById('runwayNetDesc').innerText = `若动用全部净资产（${formatCny(mLatest.netWorth)}），共可支撑约 ${simNet.years.toFixed(1)} 年。`;
+        document.getElementById('runwayNetDesc').innerText = `动用全部净资产（${formatCny(targetMetrics.netWorth)}），共可支撑 ${simNet.years.toFixed(1)} 年。`;
       }
 
       renderRunwayChart(simLiquid.trajectory, simNet.trajectory);
@@ -1468,18 +1618,21 @@
     }
 
     // ==================== 动态录入、编辑与删除表单逻辑 ====================
-    function populateModalWithSnapshot(sourceSnap, targetDate, isEditMode = false) {
+    function populateModalWithSnapshot(who, sourceSnap, targetDate, isEditMode = false) {
+      editingTargetWho = who;
+      const whoLabel = who === 'spouse' ? '👩 爱人' : '📊 我';
+
       document.getElementById('inpDate').value = targetDate;
       document.getElementById('inpNote').value = isEditMode
         ? (sourceSnap.note || '')
         : (sourceSnap.date === targetDate && sourceSnap.note ? sourceSnap.note : '');
 
       document.getElementById('modalTitle').innerText = isEditMode
-        ? `编辑历史记录 (${targetDate})`
-        : '月度资产负债表更新';
+        ? `编辑 [${whoLabel}] 历史记录 (${targetDate})`
+        : `更新 [${whoLabel}] 的月度资产负债表`;
       document.getElementById('modalSubHint').innerText = isEditMode
         ? '修改该期任意资产、克重或日期后点击保存即可覆盖'
-        : `已载入上一次 (${sourceSnap.date || targetDate}) 填写的资产，直接修改变动项即可`;
+        : `已载入 [${whoLabel}] 上一次 (${sourceSnap.date || targetDate}) 的资产，直接修改变动项即可`;
 
       modalDraftItems = {};
       DYNAMIC_CATEGORIES.forEach(cat => {
@@ -1490,7 +1643,6 @@
       });
 
       document.getElementById('inpGoldGrams').value = sourceSnap.gold?.grams ?? 0;
-      // 编辑旧记录时保留当时的历史单价；新增月度更新时使用最新实时金价
       const initialUnitPrice = (isEditMode && sourceSnap.gold?.unitPrice)
         ? sourceSnap.gold.unitPrice
         : liveGoldPricePerGram;
@@ -1506,17 +1658,21 @@
     }
 
     function openModal() {
+      const targetWho = currentPage === 'spouse' ? 'spouse' : 'me';
       editingOriginalDate = null;
-      const latest = snapshots[snapshots.length - 1] || { items: {}, gold: {}, debt: {} };
+      const list = dataStore[targetWho] || [];
+      const latest = list[list.length - 1] || { items: {}, gold: {}, debt: {} };
       const todayStr = new Date().toISOString().slice(0, 10);
-      populateModalWithSnapshot(latest, todayStr, false);
+      populateModalWithSnapshot(targetWho, latest, todayStr, false);
     }
 
     function editSelectedSnapshot() {
-      const target = snapshots.find(s => s.date === selectedSnapDate) || snapshots[snapshots.length - 1];
+      const targetWho = currentPage === 'spouse' ? 'spouse' : 'me';
+      const list = dataStore[targetWho] || [];
+      const target = list.find(s => s.date === selectedSnapDates[targetWho]) || list[list.length - 1];
       if (!target) return;
       editingOriginalDate = target.date;
-      populateModalWithSnapshot(target, target.date, true);
+      populateModalWithSnapshot(targetWho, target, target.date, true);
     }
 
     function closeModal() {
@@ -1608,40 +1764,40 @@
         date,
         note: document.getElementById('inpNote').value.trim(),
         items: cleanedItems,
-        gold: {
-          grams,
-          unitPrice,
-          value: goldValue
-        },
+        gold: { grams, unitPrice, value: goldValue },
         debt: {
           mortgage: Number(document.getElementById('inpMortgage').value) || 0,
           creditCard: Number(document.getElementById('inpCreditCard').value) || 0
         }
       };
 
+      const targetList = dataStore[editingTargetWho];
       if (editingOriginalDate && editingOriginalDate !== date) {
-        snapshots = snapshots.filter(s => s.date !== editingOriginalDate);
+        dataStore[editingTargetWho] = targetList.filter(s => s.date !== editingOriginalDate);
       }
 
-      const idx = snapshots.findIndex(s => s.date === date);
-      if (idx >= 0) snapshots[idx] = newEntry;
-      else snapshots.push(newEntry);
+      const idx = dataStore[editingTargetWho].findIndex(s => s.date === date);
+      if (idx >= 0) dataStore[editingTargetWho][idx] = newEntry;
+      else dataStore[editingTargetWho].push(newEntry);
 
-      snapshots.sort((a, b) => a.date.localeCompare(b.date));
+      dataStore[editingTargetWho].sort((a, b) => a.date.localeCompare(b.date));
       await persistVault();
       closeModal();
       renderAll();
     }
 
     async function deleteSelectedSnapshot() {
-      if (!selectedSnapDate) return;
-      if (snapshots.length <= 1) {
+      const targetWho = currentPage === 'spouse' ? 'spouse' : 'me';
+      const targetDate = selectedSnapDates[targetWho];
+      if (!targetDate) return;
+
+      if (dataStore[targetWho].length <= 1) {
         return alert('至少需要保留 1 期基准记录，无法全部删除。如需修改请直接点「✏️ 编辑此期」覆盖数据。');
       }
-      if (!confirm(`确定要删除 ${selectedSnapDate} 的这条资产负债记录吗？此操作不可恢复。`)) {
+      if (!confirm(`确定要删除 ${targetDate} 的这条资产负债记录吗？此操作不可恢复。`)) {
         return;
       }
-      snapshots = snapshots.filter(s => s.date !== selectedSnapDate);
+      dataStore[targetWho] = dataStore[targetWho].filter(s => s.date !== targetDate);
       await persistVault();
       renderAll();
     }
@@ -1701,7 +1857,7 @@
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = `encrypted-balance-sheet-${new Date().toISOString().slice(0, 10)}.json`;
+      a.download = `family-encrypted-assets-${new Date().toISOString().slice(0, 10)}.json`;
       a.click();
     }
 
@@ -1737,9 +1893,14 @@
             const pwd = prompt('请输入该备份文件的解密密码：');
             if (!pwd) return;
             const dec = await decryptPayload(evt.target.result, pwd);
-            snapshots = dec.snapshots || [];
             if (dec.fxRates) fxRates = { CNY: 1, ...dec.fxRates };
             if (dec.liveGoldPricePerGram) liveGoldPricePerGram = dec.liveGoldPricePerGram;
+            if (dec.dataStore) {
+              dataStore = dec.dataStore;
+            } else if (Array.isArray(dec.snapshots)) {
+              dataStore.me = dec.snapshots;
+              if (!dataStore.spouse.length) dataStore.spouse = createEmptySnapshotsFor('spouse');
+            }
             await persistVault();
             renderAll();
             alert('导入成功！');
