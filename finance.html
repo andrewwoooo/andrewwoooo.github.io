@@ -123,22 +123,22 @@
           </button>
         </div>
 
-        <!-- 实时汇率展示 + 手动编辑 + 一键联网同步按钮 -->
+        <!-- 实时汇率与金价展示 + 手动编辑 + 一键联网同步按钮 -->
         <div class="hidden md:flex items-center space-x-1 bg-indigo-500/10 border border-indigo-500/20 rounded-full px-2.5 py-1 text-[11px] text-indigo-400">
-          <button onclick="openFxModal()" id="fxBadge" class="hover:underline" title="点击手动修改汇率">
-            汇率加载中...
+          <button onclick="openFxModal()" id="fxBadge" class="hover:underline" title="点击手动修改汇率与金价">
+            行情加载中...
           </button>
-          <button onclick="fetchLiveRates(true)" id="fxSyncBtn" class="ml-1 hover:text-indigo-200 transition" title="联网同步最新实时汇率">
+          <button onclick="fetchLiveMarketData(true)" id="fxSyncBtn" class="ml-1 hover:text-indigo-200 transition" title="联网同步最新汇率与工行参考金价">
             <span id="fxSyncIcon" class="inline-block">🔄</span>
           </button>
         </div>
       </div>
 
       <div class="flex items-center space-x-1.5">
-        <button onclick="fetchLiveRates(true)" class="md:hidden p-2 rounded-xl bg-white dark:bg-carddark shadow-sm border border-slate-200 dark:border-slate-700 text-xs font-semibold text-indigo-400" title="联网同步实时汇率">
+        <button onclick="fetchLiveMarketData(true)" class="md:hidden p-2 rounded-xl bg-white dark:bg-carddark shadow-sm border border-slate-200 dark:border-slate-700 text-xs font-semibold text-indigo-400" title="联网同步实时汇率与金价">
           <span id="fxSyncIconMobile" class="inline-block">🔄</span>
         </button>
-        <button onclick="openFxModal()" class="md:hidden p-2 rounded-xl bg-white dark:bg-carddark shadow-sm border border-slate-200 dark:border-slate-700 text-xs font-semibold text-indigo-400" title="手动设置汇率">
+        <button onclick="openFxModal()" class="md:hidden p-2 rounded-xl bg-white dark:bg-carddark shadow-sm border border-slate-200 dark:border-slate-700 text-xs font-semibold text-amber-400" title="手动设置汇率与金价">
           💱
         </button>
         <button onclick="togglePrivacy()" class="p-2 rounded-xl bg-white dark:bg-carddark shadow-sm border border-slate-200 dark:border-slate-700 text-sm active:scale-95 transition" title="数字打码">
@@ -190,7 +190,7 @@
         <div class="bg-white dark:bg-carddark p-4 rounded-2xl shadow-sm border border-slate-200/60 dark:border-slate-700/60">
           <div class="text-xs text-slate-500 dark:text-slate-400">净流动现金 (还完信用卡)</div>
           <div class="text-xl sm:text-2xl font-bold tracking-tight mt-1 text-emerald-400 sensitive" id="kpiNetCash">¥0</div>
-          <div class="text-xs text-slate-400 mt-1.5 sensitive" id="kpiGoldWeight">积存金: 0g (¥0/g)</div>
+          <div class="text-xs text-amber-400/90 mt-1.5 sensitive" id="kpiGoldWeight">积存金: 0g (¥0/g)</div>
         </div>
       </div>
 
@@ -244,7 +244,7 @@
       <div class="bg-white dark:bg-carddark p-4 rounded-2xl shadow-sm border border-slate-200/60 dark:border-slate-700/60">
         <div class="flex items-center justify-between mb-3">
           <h3 class="text-sm font-semibold">最新盘点账户明细</h3>
-          <span class="text-[11px] text-slate-400" id="fxUpdateStatusText">已按最新汇率折算为人民币</span>
+          <span class="text-[11px] text-slate-400" id="fxUpdateStatusText">已按最新汇率与实时金价折算</span>
         </div>
         <div id="latestDetailsGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5 text-xs"></div>
       </div>
@@ -386,7 +386,7 @@
       <div class="flex items-center justify-between sticky top-0 bg-white dark:bg-carddark pb-2 border-b border-slate-200 dark:border-slate-700 z-10">
         <div>
           <h3 class="text-base font-bold" id="modalTitle">月度资产负债表更新</h3>
-          <p class="text-[11px] text-slate-400" id="modalSubHint">已载入最新一期资产价格与账户，直接修改最新数字即可</p>
+          <p class="text-[11px] text-slate-400" id="modalSubHint">已载入上一次填写的资产记录，直接修改变动项即可</p>
         </div>
         <button onclick="closeModal()" class="text-slate-400 hover:text-slate-200 text-lg p-1">✕</button>
       </div>
@@ -399,27 +399,27 @@
           </div>
           <div class="sm:col-span-2">
             <label class="block text-slate-400 mb-1">本期复盘备注</label>
-            <input type="text" id="inpNote" placeholder="例如：还房贷本金、美股调仓、企业年金划入..." class="w-full px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-600" />
+            <input type="text" id="inpNote" placeholder="例如：还房贷本金、美股调仓、积存金定投..." class="w-full px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-600" />
           </div>
         </div>
 
         <div id="dynamicAssetGroups" class="space-y-3"></div>
 
-        <!-- 黄金（积存金专属：克数 + 总价） -->
+        <!-- 黄金（积存金专属：只需填克重，自动按工行实时参考金价计算总市值） -->
         <div class="p-3 rounded-xl bg-amber-500/5 border border-amber-500/25 space-y-2">
           <div class="flex items-center justify-between">
-            <span class="font-bold text-amber-400">🪙 黄金 / 银行积存金</span>
-            <span class="text-[11px] text-slate-400" id="modalGoldUnitPrice">折算单价: ¥0/g</span>
+            <span class="font-bold text-amber-400">🪙 工商银行积存金 (自动按实时金价计价)</span>
+            <span class="text-[11px] text-amber-400 font-semibold" id="modalGoldAutoCalc">自动市值: ¥0</span>
           </div>
           <div class="grid grid-cols-2 gap-2.5">
             <div>
-              <label class="block text-slate-400 mb-1">持有总克数 (g)</label>
-              <input type="number" step="any" id="inpGoldGrams" oninput="updateModalGoldPreview()" placeholder="0"
-                class="w-full px-3 py-1.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-600" />
+              <label class="block text-slate-400 mb-1">持有总克重 (g)</label>
+              <input type="number" step="any" id="inpGoldGrams" oninput="updateModalGoldPreview()" placeholder="只需输入克数"
+                class="w-full px-3 py-1.5 rounded-lg bg-white dark:bg-slate-900 border border-amber-500/50 focus:outline-none font-semibold" />
             </div>
             <div>
-              <label class="block text-slate-400 mb-1">当前总市值 (CNY ¥)</label>
-              <input type="number" step="any" id="inpGoldValue" oninput="updateModalGoldPreview()" placeholder="0"
+              <label class="block text-slate-400 mb-1">实时金价 (CNY/g · 支持微调)</label>
+              <input type="number" step="0.01" id="inpGoldUnitPrice" oninput="updateModalGoldPreview()"
                 class="w-full px-3 py-1.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-600" />
             </div>
           </div>
@@ -450,14 +450,18 @@
     </div>
   </div>
 
-  <!-- ==================== 汇率设置弹窗 ==================== -->
+  <!-- ==================== 汇率与实时金价设置弹窗 ==================== -->
   <div id="fxModal" class="fixed inset-0 bg-black/60 backdrop-blur-sm hidden items-center justify-center p-4 z-50">
     <div class="bg-white dark:bg-carddark w-full max-w-sm rounded-2xl p-5 shadow-xl border border-slate-200 dark:border-slate-700 space-y-4">
       <div class="flex items-center justify-between">
-        <h3 class="text-base font-bold">汇率设置 (相对人民币 CNY)</h3>
+        <h3 class="text-base font-bold">汇率与实时金价设置</h3>
         <button onclick="closeFxModal()" class="text-slate-400 hover:text-slate-200">✕</button>
       </div>
       <div class="space-y-3 text-xs">
+        <div class="p-2.5 rounded-xl bg-amber-500/10 border border-amber-500/20">
+          <label class="block text-amber-400 font-semibold mb-1">🪙 积存金实时金价 (CNY / 克)</label>
+          <input type="number" step="0.01" id="fxGoldCny" class="w-full px-3 py-2 rounded-xl bg-white dark:bg-slate-900 border border-amber-500/40 font-semibold" />
+        </div>
         <div>
           <label class="block text-slate-400 mb-1">1 美元 (USD) = ? 人民币 (CNY)</label>
           <input type="number" step="0.0001" id="fxUsdCny" class="w-full px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-600" />
@@ -472,8 +476,8 @@
         </div>
       </div>
       <div class="flex items-center justify-between pt-1">
-        <button onclick="fetchLiveRates(true); closeFxModal();" class="text-xs text-indigo-400 hover:underline">
-          🔄 联网获取实时汇率
+        <button onclick="fetchLiveMarketData(true); closeFxModal();" class="text-xs text-indigo-400 hover:underline">
+          🔄 联网同步最新汇率与金价
         </button>
         <div class="flex space-x-2">
           <button onclick="closeFxModal()" class="px-3.5 py-2 rounded-xl bg-slate-200 dark:bg-slate-700 text-xs">取消</button>
@@ -509,6 +513,7 @@
 
   <script>
     const VAULT_KEY = 'wuda_bs_runway_vault_v1';
+    const TROY_OUNCE_TO_GRAMS = 31.1034768;
     let currentPassword = null;
 
     let fxRates = {
@@ -517,6 +522,7 @@
       SGD: 5.1451,
       JPY: 0.0442
     };
+    let liveGoldPricePerGram = 635.0; // 人民币每克参考金价
     let lastFxSyncTime = null;
 
     const CURRENCY_SYMBOLS = { CNY: '¥', USD: '$', SGD: 'S$', JPY: 'JP¥' };
@@ -563,7 +569,7 @@
               { name: '企业年金', curr: 'CNY', amount: 0 }
             ]
           },
-          gold: { grams: 0, value: 0 },
+          gold: { grams: 0, unitPrice: liveGoldPricePerGram, value: 0 },
           debt: { mortgage: 0, creditCard: 0 }
         }
       ];
@@ -575,15 +581,15 @@
     let pieMode = 'category';
     let isPrivacy = false;
     let selectedSnapDate = null;
-    let editingOriginalDate = null; // 记录正在编辑的原始日期（若修改了日期则替换旧记录）
+    let editingOriginalDate = null;
 
     let trendChart = null;
     let pieChart = null;
     let runwayChart = null;
     let modalDraftItems = {};
 
-    // ==================== 实时汇率抓取 (免 API Key) ====================
-    async function fetchLiveRates(isManual = false) {
+    // ==================== 实时汇率 + 实时人民币金价抓取 ====================
+    async function fetchLiveMarketData(isManual = false) {
       const iconDesktop = document.getElementById('fxSyncIcon');
       const iconMobile = document.getElementById('fxSyncIconMobile');
       if (iconDesktop) iconDesktop.classList.add('spin-anim');
@@ -591,34 +597,57 @@
 
       try {
         const controller = new AbortController();
-        const timeoutId = setTimeout(() => controller.abort(), 6000);
-        const res = await fetch('https://open.er-api.com/v6/latest/CNY', { signal: controller.signal });
+        const timeoutId = setTimeout(() => controller.abort(), 7000);
+
+        // 并行请求：1) 实时外汇汇率  2) 国际现货黄金 XAU 实时报价
+        const [fxRes, goldRes] = await Promise.allSettled([
+          fetch('https://open.er-api.com/v6/latest/CNY', { signal: controller.signal }),
+          fetch('https://api.gold-api.com/price/XAU', { signal: controller.signal })
+        ]);
         clearTimeout(timeoutId);
 
-        if (!res.ok) throw new Error('Network error');
-        const data = await res.json();
+        let updatedSomething = false;
 
-        if (data && data.result === 'success' && data.rates) {
-          const r = data.rates;
-          if (r.USD && r.SGD && r.JPY) {
-            fxRates = {
-              CNY: 1,
-              USD: Number((1 / r.USD).toFixed(4)),
-              SGD: Number((1 / r.SGD).toFixed(4)),
-              JPY: Number((1 / r.JPY).toFixed(5))
-            };
-            const now = new Date();
-            lastFxSyncTime = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
-            await persistVault();
-            renderAll();
-            if (isManual) {
-              document.getElementById('fxUpdateStatusText').innerText = `已同步实时汇率 (${lastFxSyncTime})`;
+        if (fxRes.status === 'fulfilled' && fxRes.value.ok) {
+          const fxData = await fxRes.value.json();
+          if (fxData && fxData.result === 'success' && fxData.rates) {
+            const r = fxData.rates;
+            if (r.USD && r.SGD && r.JPY) {
+              fxRates = {
+                CNY: 1,
+                USD: Number((1 / r.USD).toFixed(4)),
+                SGD: Number((1 / r.SGD).toFixed(4)),
+                JPY: Number((1 / r.JPY).toFixed(5))
+              };
+              updatedSomething = true;
             }
           }
         }
+
+        if (goldRes.status === 'fulfilled' && goldRes.value.ok) {
+          const gData = await goldRes.value.json();
+          // gData.price 为美元/金衡盎司 -> 折算为人民币/克（与工行积存金基准实时联动）
+          if (gData && gData.price > 0) {
+            const cnyPerGram = (gData.price * fxRates.USD) / TROY_OUNCE_TO_GRAMS;
+            liveGoldPricePerGram = Number(cnyPerGram.toFixed(2));
+            updatedSomething = true;
+          }
+        }
+
+        if (updatedSomething) {
+          const now = new Date();
+          lastFxSyncTime = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+          await persistVault();
+          renderAll();
+          if (isManual) {
+            document.getElementById('fxUpdateStatusText').innerText = `已同步实时汇率与金价 ¥${liveGoldPricePerGram}/g (${lastFxSyncTime})`;
+          }
+        } else if (isManual) {
+          throw new Error('No data');
+        }
       } catch (err) {
         if (isManual) {
-          alert('实时汇率同步失败（可能当前处于离线状态），已继续使用本地保存的汇率。');
+          alert('实时行情同步失败（可能当前处于离线或网络受限状态），已继续使用本地保存的汇率与金价。');
         }
       } finally {
         if (iconDesktop) iconDesktop.classList.remove('spin-anim');
@@ -674,7 +703,7 @@
 
     async function persistVault() {
       if (!currentPassword) return;
-      const encryptedStr = await encryptPayload({ fxRates, snapshots }, currentPassword);
+      const encryptedStr = await encryptPayload({ fxRates, liveGoldPricePerGram, snapshots }, currentPassword);
       localStorage.setItem(VAULT_KEY, encryptedStr);
     }
 
@@ -717,6 +746,7 @@
         currentPassword = pwd;
         snapshots = decryptedObj.snapshots || [];
         if (decryptedObj.fxRates) fxRates = { CNY: 1, ...decryptedObj.fxRates };
+        if (decryptedObj.liveGoldPricePerGram) liveGoldPricePerGram = decryptedObj.liveGoldPricePerGram;
         snapshots.sort((a, b) => a.date.localeCompare(b.date));
         errEl.classList.add('hidden');
         document.getElementById('unlockPwdInput').value = '';
@@ -730,7 +760,7 @@
       document.getElementById('lockScreen').classList.add('hidden');
       document.getElementById('appContainer').classList.remove('hidden');
       renderAll();
-      fetchLiveRates(false);
+      fetchLiveMarketData(false);
     }
 
     function lockApp() {
@@ -780,7 +810,7 @@
       alert('主密码已更新，所有数据已用新密码重新加密！');
     }
 
-    // ==================== 核心财务计算引擎 (CNY 本位) ====================
+    // ==================== 核心财务计算引擎 (CNY 本位 + 最新一期实时金价联动) ====================
     function toCny(amount, curr) {
       if (!amount) return 0;
       const rate = fxRates[curr] || 1;
@@ -797,7 +827,8 @@
       return `${sym}${Number(amount).toLocaleString('en-US', { maximumFractionDigits: 2 })}`;
     }
 
-    function calcSnapshotMetrics(snap) {
+    // isLatest = true 时，若该期记录了黄金克重，自动用当前实时金价计算最新市值
+    function calcSnapshotMetrics(snap, isLatest = false) {
       const catCny = { cash: 0, wealth: 0, fund: 0, stock: 0, insurance: 0, pension: 0, gold: 0 };
       const currCny = { CNY: 0, USD: 0, SGD: 0, JPY: 0 };
 
@@ -810,8 +841,22 @@
         });
       });
 
-      const goldVal = Number(snap.gold?.value) || 0;
       const goldGrams = Number(snap.gold?.grams) || 0;
+      let goldUnitPrice = 0;
+      let goldVal = 0;
+
+      if (goldGrams > 0) {
+        if (isLatest) {
+          goldUnitPrice = liveGoldPricePerGram;
+          goldVal = goldGrams * liveGoldPricePerGram;
+        } else {
+          goldVal = Number(snap.gold?.value) || (goldGrams * (Number(snap.gold?.unitPrice) || liveGoldPricePerGram));
+          goldUnitPrice = goldVal / goldGrams;
+        }
+      } else {
+        goldVal = Number(snap.gold?.value) || 0;
+      }
+
       catCny.gold = goldVal;
       currCny.CNY += goldVal;
 
@@ -839,7 +884,7 @@
         netWorth,
         goldGrams,
         goldValue: goldVal,
-        goldUnitPrice: goldGrams > 0 ? goldVal / goldGrams : 0
+        goldUnitPrice
       };
     }
 
@@ -866,9 +911,9 @@
 
     function renderAll() {
       const syncTag = lastFxSyncTime ? ` · 实时 ${lastFxSyncTime}` : '';
-      document.getElementById('fxBadge').innerText = `USD ${fxRates.USD.toFixed(2)} · SGD ${fxRates.SGD.toFixed(2)} · JPY ${fxRates.JPY.toFixed(4)}${syncTag}`;
+      document.getElementById('fxBadge').innerText = `金价 ¥${liveGoldPricePerGram.toFixed(1)}/g · USD ${fxRates.USD.toFixed(2)} · SGD ${fxRates.SGD.toFixed(2)}${syncTag}`;
       if (lastFxSyncTime) {
-        document.getElementById('fxUpdateStatusText').innerText = `已按今日实时汇率 (${lastFxSyncTime}) 折算为人民币`;
+        document.getElementById('fxUpdateStatusText').innerText = `已按今日实时汇率与金价 ¥${liveGoldPricePerGram}/g (${lastFxSyncTime}) 折算`;
       }
       renderBalancePage();
       if (currentPage === 'runway') initRunwayFromHistory();
@@ -878,11 +923,12 @@
     // ==================== 页面 1：资产负债总览渲染 ====================
     function renderBalancePage() {
       if (!snapshots.length) return;
-      const latest = snapshots[snapshots.length - 1];
-      const prev = snapshots.length > 1 ? snapshots[snapshots.length - 2] : latest;
+      const latestIdx = snapshots.length - 1;
+      const latest = snapshots[latestIdx];
+      const prev = snapshots.length > 1 ? snapshots[latestIdx - 1] : latest;
 
-      const mLatest = calcSnapshotMetrics(latest);
-      const mPrev = calcSnapshotMetrics(prev);
+      const mLatest = calcSnapshotMetrics(latest, true);
+      const mPrev = calcSnapshotMetrics(prev, snapshots.length <= 1);
 
       document.getElementById('lastUpdated').innerText = latest.date;
       document.getElementById('kpiNetWorth').innerText = formatCny(mLatest.netWorth);
@@ -901,7 +947,7 @@
       document.getElementById('kpiDebtRatio').innerText = `资产负债率: ${debtRatio}%`;
 
       document.getElementById('kpiNetCash').innerText = formatCny(mLatest.netCashAfterCard);
-      document.getElementById('kpiGoldWeight').innerText = `积存金: ${mLatest.goldGrams}g (¥${Math.round(mLatest.goldUnitPrice)}/g)`;
+      document.getElementById('kpiGoldWeight').innerText = `积存金: ${mLatest.goldGrams}g (¥${liveGoldPricePerGram.toFixed(1)}/g)`;
 
       selectedSnapDate = latest.date;
       document.getElementById('selectedNote').innerText = `${latest.date}：${latest.note || '无备注'}`;
@@ -909,7 +955,7 @@
       renderTrendTabs();
       renderTrendChart();
       renderPieChart(mLatest);
-      renderLatestDetails(latest);
+      renderLatestDetails(latest, mLatest);
       applyPrivacyState();
     }
 
@@ -939,7 +985,7 @@
       const textColor = isDark ? '#94a3b8' : '#64748b';
       const gridColor = isDark ? 'rgba(148, 163, 184, 0.1)' : 'rgba(100, 116, 139, 0.1)';
       const labels = snapshots.map(s => s.date.slice(2));
-      const metricsList = snapshots.map(calcSnapshotMetrics);
+      const metricsList = snapshots.map((s, i) => calcSnapshotMetrics(s, i === snapshots.length - 1));
 
       let datasets = [];
       let scales = {
@@ -1161,7 +1207,7 @@
       }).join('');
     }
 
-    function renderLatestDetails(latest) {
+    function renderLatestDetails(latest, mLatest) {
       const container = document.getElementById('latestDetailsGrid');
       let html = '';
 
@@ -1189,15 +1235,14 @@
         `;
       });
 
-      const g = latest.gold || { grams: 0, value: 0 };
       const d = latest.debt || { mortgage: 0, creditCard: 0 };
       html += `
         <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200/50 dark:border-slate-700/50">
-          <div class="font-semibold mb-1.5 text-amber-400">🪙 黄金 & 💳 负债</div>
+          <div class="font-semibold mb-1.5 text-amber-400">🪙 积存金 & 💳 负债</div>
           <div class="divide-y divide-slate-200/40 dark:divide-slate-700/40 text-[11px]">
             <div class="flex justify-between py-0.5">
-              <span class="text-slate-400">积存金 (${g.grams || 0}g)</span>
-              <span class="font-medium sensitive">${formatCny(g.value || 0)}</span>
+              <span class="text-slate-400">工行积存金 (${mLatest.goldGrams}g × ¥${liveGoldPricePerGram.toFixed(1)})</span>
+              <span class="font-medium sensitive">${formatCny(mLatest.goldValue)}</span>
             </div>
             <div class="flex justify-between py-0.5">
               <span class="text-slate-400">房贷剩余本金</span>
@@ -1218,7 +1263,7 @@
     function initRunwayFromHistory() {
       if (!snapshots.length) return;
       const latest = snapshots[snapshots.length - 1];
-      const mLatest = calcSnapshotMetrics(latest);
+      const mLatest = calcSnapshotMetrics(latest, true);
 
       if (snapshots.length < 2) {
         document.getElementById('histSpanBadge').innerText = '仅1期记录';
@@ -1243,7 +1288,7 @@
         if (diff >= oneYearMs * 0.85) break;
       }
 
-      const mBase = calcSnapshotMetrics(baseSnap);
+      const mBase = calcSnapshotMetrics(baseSnap, false);
       const daysDiff = Math.max(30, (latestTime - new Date(baseSnap.date).getTime()) / (24 * 3600 * 1000));
       const yearsSpan = daysDiff / 365.25;
 
@@ -1313,7 +1358,7 @@
     function recalcRunway() {
       if (!snapshots.length) return;
       const latest = snapshots[snapshots.length - 1];
-      const mLatest = calcSnapshotMetrics(latest);
+      const mLatest = calcSnapshotMetrics(latest, true);
 
       const annualSpend = Number(document.getElementById('sldAnnualSpend').value);
       const returnPct = Number(document.getElementById('sldExpectedReturn').value);
@@ -1433,8 +1478,8 @@
         ? `编辑历史记录 (${targetDate})`
         : '月度资产负债表更新';
       document.getElementById('modalSubHint').innerText = isEditMode
-        ? '修改该期任意资产、负债或日期后点击保存即可覆盖'
-        : `已载入最新一期 (${sourceSnap.date || targetDate}) 的资产价格，直接修改最新数字即可`;
+        ? '修改该期任意资产、克重或日期后点击保存即可覆盖'
+        : `已载入上一次 (${sourceSnap.date || targetDate}) 填写的资产，直接修改变动项即可`;
 
       modalDraftItems = {};
       DYNAMIC_CATEGORIES.forEach(cat => {
@@ -1445,7 +1490,11 @@
       });
 
       document.getElementById('inpGoldGrams').value = sourceSnap.gold?.grams ?? 0;
-      document.getElementById('inpGoldValue').value = sourceSnap.gold?.value ?? 0;
+      // 编辑旧记录时保留当时的历史单价；新增月度更新时使用最新实时金价
+      const initialUnitPrice = (isEditMode && sourceSnap.gold?.unitPrice)
+        ? sourceSnap.gold.unitPrice
+        : liveGoldPricePerGram;
+      document.getElementById('inpGoldUnitPrice').value = initialUnitPrice;
       updateModalGoldPreview();
 
       document.getElementById('inpMortgage').value = sourceSnap.debt?.mortgage ?? 0;
@@ -1456,7 +1505,6 @@
       document.getElementById('entryModal').classList.add('flex');
     }
 
-    // 新增月度更新（默认日期为今天，带入最新一期数据）
     function openModal() {
       editingOriginalDate = null;
       const latest = snapshots[snapshots.length - 1] || { items: {}, gold: {}, debt: {} };
@@ -1464,7 +1512,6 @@
       populateModalWithSnapshot(latest, todayStr, false);
     }
 
-    // 编辑当前在折线图上选中的那一期历史快照
     function editSelectedSnapshot() {
       const target = snapshots.find(s => s.date === selectedSnapDate) || snapshots[snapshots.length - 1];
       if (!target) return;
@@ -1533,9 +1580,9 @@
 
     function updateModalGoldPreview() {
       const g = Number(document.getElementById('inpGoldGrams').value) || 0;
-      const v = Number(document.getElementById('inpGoldValue').value) || 0;
-      const unit = g > 0 ? Math.round(v / g) : 0;
-      document.getElementById('modalGoldUnitPrice').innerText = `折算单价: ¥${unit}/g`;
+      const unit = Number(document.getElementById('inpGoldUnitPrice').value) || 0;
+      const totalVal = Math.round(g * unit);
+      document.getElementById('modalGoldAutoCalc').innerText = `自动市值: ¥${totalVal.toLocaleString('zh-CN')}`;
     }
 
     async function saveSnapshot() {
@@ -1553,13 +1600,18 @@
           }));
       });
 
+      const grams = Number(document.getElementById('inpGoldGrams').value) || 0;
+      const unitPrice = Number(document.getElementById('inpGoldUnitPrice').value) || liveGoldPricePerGram;
+      const goldValue = Number((grams * unitPrice).toFixed(2));
+
       const newEntry = {
         date,
         note: document.getElementById('inpNote').value.trim(),
         items: cleanedItems,
         gold: {
-          grams: Number(document.getElementById('inpGoldGrams').value) || 0,
-          value: Number(document.getElementById('inpGoldValue').value) || 0
+          grams,
+          unitPrice,
+          value: goldValue
         },
         debt: {
           mortgage: Number(document.getElementById('inpMortgage').value) || 0,
@@ -1567,7 +1619,6 @@
         }
       };
 
-      // 如果是编辑模式且修改了日期，先移除原来的旧日期记录
       if (editingOriginalDate && editingOriginalDate !== date) {
         snapshots = snapshots.filter(s => s.date !== editingOriginalDate);
       }
@@ -1595,8 +1646,9 @@
       renderAll();
     }
 
-    // ==================== 汇率、隐私、主题与备份 ====================
+    // ==================== 汇率、金价、隐私、主题与备份 ====================
     function openFxModal() {
+      document.getElementById('fxGoldCny').value = liveGoldPricePerGram;
       document.getElementById('fxUsdCny').value = fxRates.USD;
       document.getElementById('fxSgdCny').value = fxRates.SGD;
       document.getElementById('fxJpyCny').value = fxRates.JPY;
@@ -1608,17 +1660,19 @@
       document.getElementById('fxModal').classList.remove('flex');
     }
     async function saveFx() {
+      const g = Number(document.getElementById('fxGoldCny').value);
       const u = Number(document.getElementById('fxUsdCny').value);
       const s = Number(document.getElementById('fxSgdCny').value);
       const j = Number(document.getElementById('fxJpyCny').value);
-      if (u > 0 && s > 0 && j > 0) {
+      if (g > 0 && u > 0 && s > 0 && j > 0) {
+        liveGoldPricePerGram = g;
         fxRates = { CNY: 1, USD: u, SGD: s, JPY: j };
         lastFxSyncTime = '手动设定';
         await persistVault();
         closeFxModal();
         renderAll();
       } else {
-        alert('请输入有效的正数汇率');
+        alert('请输入有效的正数汇率与金价');
       }
     }
 
@@ -1685,6 +1739,7 @@
             const dec = await decryptPayload(evt.target.result, pwd);
             snapshots = dec.snapshots || [];
             if (dec.fxRates) fxRates = { CNY: 1, ...dec.fxRates };
+            if (dec.liveGoldPricePerGram) liveGoldPricePerGram = dec.liveGoldPricePerGram;
             await persistVault();
             renderAll();
             alert('导入成功！');
